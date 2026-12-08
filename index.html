@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#2a0b54" id="metaTheme">
+<meta name="theme-color" content="#3a0d26" id="metaTheme">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Mi Tienda">
+<meta name="apple-mobile-web-app-title" content="Modi Prim">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Mi Tienda · Control del negocio</title>
+<title>Modi Prim · Control del negocio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Marcellus&family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f5f4f8;--card:#fff;--ink:#16121f;--muted:#6f6a7d;--faint:#a29db0;--line:#ece9f1;
-  --c1:#2a0b54;--c2:#7c3aed;--c3:#f0abfc;--soft:#efe7fd;--soft2:#f8f4fe;--glow:rgba(240,171,252,.28);--glow2:rgba(240,171,252,.6);
+  --c1:#3a0d26;--c2:#b42a6b;--c3:#f3b6cf;--soft:#f8e6ee;--soft2:#fcf3f7;--glow:rgba(243,182,207,.26);--glow2:rgba(243,182,207,.6);
   --ok:#059669;--okSoft:#e7f7ef;--warn:#b45309;--warnSoft:#fff3df;--bad:#e11d48;--badSoft:#ffe9ee;
   --r:22px;--sh:0 1px 1px rgba(22,18,31,.03),0 2px 6px rgba(22,18,31,.04),0 14px 32px -14px rgba(22,18,31,.14);
   --sh2:0 24px 50px -22px rgba(22,18,31,.45);
@@ -47,7 +47,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Header */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(245,244,248,.97);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
 .top.scrolled{border-color:var(--line);box-shadow:0 8px 24px -16px rgba(22,18,31,.3)}
-.logo{width:40px;height:40px;border-radius:13px;border:0;background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;box-shadow:0 8px 16px -8px var(--c2);flex:none}
+.logo{width:42px;height:42px;border-radius:50%;border:0;padding:0;background:none;display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(0,0,0,.45);flex:none}
+.logo svg,.brandlogo svg{width:100%;height:100%;display:block}
+.brandlogo{border-radius:50%;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);animation:pop .7s var(--spring) both;margin-bottom:4px}
 .top h1{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top small{color:var(--muted);font-size:12px;font-weight:600}
 .iconbtn{position:relative;width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none;transition:transform .2s var(--spring)}
@@ -392,7 +394,7 @@ body.isdemo .top{top:0}
 </style>
 </head>
 <body>
-<div id="splash"><div class="sp-logo"><svg class="ic" viewBox="0 0 24 24"><path d="M5 7h14l-1 14H6z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg></div><div class="sp-name" id="spName">Mi Tienda</div><div class="sp-sub">Control de tu negocio</div></div>
+<div id="splash"><div class="brandlogo" id="spLogo" style="width:120px;height:120px"></div><div class="sp-name" id="spName">Modi Prim</div><div class="sp-sub">Control de tu negocio</div></div>
 <div id="app"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script>
@@ -408,6 +410,7 @@ const FREQS = [[7,'Semanal'],[15,'Quincenal'],[30,'Mensual']];
 const PER = {hoy:'Hoy',semana:'7 días',mes:'Este mes',mespasado:'Mes pasado',anio:'Este año',todo:'Todo'};
 const PREVL = {hoy:'ayer',semana:'semana anterior',mes:'mes pasado',mespasado:'mes anterior',anio:'año pasado'};
 const THEMES = {
+  fucsia:{n:'Fucsia',c1:'#3a0d26',c2:'#b42a6b',c3:'#f3b6cf'},
   ciruela:{n:'Ciruela',c1:'#2a0b54',c2:'#7c3aed',c3:'#f0abfc'},
   rosa:{n:'Rosa',c1:'#4a0420',c2:'#db2777',c3:'#fda4af'},
   esmeralda:{n:'Esmeralda',c1:'#022c22',c2:'#0f766e',c3:'#5eead4'},
@@ -497,10 +500,34 @@ const rgba = (h, a) => `rgba(${hexRgb(h).join(',')},${a})`;
 const avatar = (name, size) => { const [bg, fg] = AV[hash(name) % AV.length]; return `<div class="avatar txt" style="background:${bg};color:${fg}${size ? `;width:${size}px;height:${size}px;font-size:${Math.round(size / 2.7)}px` : ''}">${esc(initials(name))}</div>`; };
 const pdesc = p => [p.size && 'Talla ' + p.size, p.color].filter(Boolean).join(' · ');
 
+/* ---------- Logo de la marca (Modi Prim) ---------- */
+let LGID = 0;
+function logoSVG(text = true) {
+  const id = 'lg' + (++LGID), dots = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * Math.PI * 2; return `<circle cx="${(200 + 185 * Math.cos(a)).toFixed(1)}" cy="${(200 + 185 * Math.sin(a)).toFixed(1)}" r="2.2"/>`; }).join('');
+  const mp = text ? `<text x="174" y="232" font-size="200">M</text><text x="244" y="226" font-size="184">P</text>` : `<text x="168" y="262" font-size="250">M</text><text x="252" y="254" font-size="230">P</text>`;
+  return `<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" aria-label="Modi Prim"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc95"/><stop offset=".45" stop-color="#c8963e"/><stop offset=".7" stop-color="#f1cf7c"/><stop offset="1" stop-color="#a87a2c"/></linearGradient></defs>
+  <circle cx="200" cy="200" r="198" fill="#0d0b0c"/><g fill="url(#${id})">${dots}</g><circle cx="200" cy="200" r="168" fill="none" stroke="url(#${id})" stroke-width="8"/>
+  <g fill="url(#${id})" font-family="'Pinyon Script',cursive" text-anchor="middle">${mp}</g>
+  ${text ? `<text x="200" y="298" font-family="Marcellus,serif" font-size="40" letter-spacing="4" fill="url(#${id})" text-anchor="middle">MODI PRIM</text>` : ''}</svg>`;
+}
+async function logoFonts() { try { await Promise.all([document.fonts.load("200px 'Pinyon Script'"), document.fonts.load("40px Marcellus")]); } catch (e) {} }
+function drawLogo(g, cx, cy, r, text = true) {
+  const k = r / 200; g.save(); g.translate(cx - 200 * k, cy - 200 * k); g.scale(k, k);
+  const gd = g.createLinearGradient(0, 0, 400, 400); [[0, '#f6dc95'], [.45, '#c8963e'], [.7, '#f1cf7c'], [1, '#a87a2c']].forEach(([o, c]) => gd.addColorStop(o, c));
+  g.beginPath(); g.arc(200, 200, 198, 0, Math.PI * 2); g.fillStyle = '#0d0b0c'; g.fill();
+  g.fillStyle = gd; for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; g.beginPath(); g.arc(200 + 185 * Math.cos(a), 200 + 185 * Math.sin(a), 2.2, 0, Math.PI * 2); g.fill(); }
+  g.beginPath(); g.arc(200, 200, 168, 0, Math.PI * 2); g.strokeStyle = gd; g.lineWidth = 8; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  if (text) { g.font = "200px 'Pinyon Script',cursive"; g.fillText('M', 174, 232); g.font = "184px 'Pinyon Script',cursive"; g.fillText('P', 244, 226);
+    g.font = '40px Marcellus,serif'; if ('letterSpacing' in g) g.letterSpacing = '4px'; g.fillText('MODI PRIM', 202, 298); }
+  else { g.font = "250px 'Pinyon Script',cursive"; g.fillText('M', 168, 262); g.font = "230px 'Pinyon Script',cursive"; g.fillText('P', 252, 254); }
+  g.restore();
+}
+
 /* ---------- Base de datos ---------- */
 const defaultDB = () => ({
-  settings: { name:'', owner:'', phone:'', nit:'', address:'', cc:'57', cuotas:1, freq:15, theme:'ciruela',
-    thanks:'¡Gracias por tu compra! Te esperamos pronto 💜', lastNotif:'', anim:'auto',
+  settings: { name:'', owner:'', phone:'', nit:'', address:'', cc:'57', cuotas:1, freq:15, theme:'fucsia',
+    thanks:'¡Gracias por tu compra! Te esperamos pronto 💗', lastNotif:'', anim:'auto',
     notif:{ on:false, vencidas:true, pronto:true, dias:3, stock:true, resumen:false } },
   products:[], clients:[], sales:[], payments:[], purchases:[], expenses:[], seq:{ F:0, R:0, C:0, S:0 }
 });
@@ -522,7 +549,7 @@ const client = id => db.clients.find(c => c.id === id);
 const state = { tab:'home', sub:'', period:'mes', cat:'', cart:[], co:null, op:null, po:null, invTab:'prod', cf:'deuda', rp:'mes', ft:'ventas', gp:'mes', lastKey:'', indX:null, indW:0 };
 
 /* ---------- Tema ---------- */
-const theme = () => THEMES[db.settings.theme] || THEMES.ciruela;
+const theme = () => THEMES[db.settings.theme] || THEMES.fucsia;
 function applyTheme() {
   const T = theme(), s = document.documentElement.style;
   s.setProperty('--c1', T.c1); s.setProperty('--c2', T.c2); s.setProperty('--c3', T.c3);
@@ -703,7 +730,7 @@ function render() {
   const al = alerts();
   app.innerHTML = `${cloud.demo ? `<div class="demobar">👀 Modo demostración · datos de ejemplo<button data-act="demoExit">Salir</button></div>` : ''}
   <header class="top">
-    <button class="logo" data-act="sub" data-v="ajustes" aria-label="Mi negocio">${esc(initials(db.settings.name))}</button>
+    <button class="logo" data-act="sub" data-v="ajustes" aria-label="Mi negocio">${logoSVG(false)}</button>
     <div class="grow"><h1>${esc(db.settings.name)}</h1><small>${TITLES[state.tab]}</small></div>
     ${cloud.uid ? `<button class="iconbtn cloudbtn" data-act="cloudSheet" data-st="${cloud.st}" aria-label="Nube">${icon('cloud', 18)}<span class="cd"></span></button>` : ''}
     <button class="iconbtn" data-act="nav" data-v="more" aria-label="Más opciones">${icon('grid', 18)}</button>
@@ -1223,7 +1250,7 @@ SUB.facturas = () => {
   <div class="search">${icon('search')}<input type="search" placeholder="Buscar por número, cliente o prenda…" data-filter=".hlist .row"></div>
   <div class="card list hlist">${items.length ? items.join('') : '<div class="empty">Nada por aquí todavía</div>'}</div>`;
 };
-const themePicker = () => `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="sw ${(db.settings.theme || 'ciruela') === k ? 'on' : ''}" data-act="theme" data-v="${k}"><i style="background:radial-gradient(60% 60% at 75% 20%,${t.c3},transparent 70%),linear-gradient(140deg,${t.c1},${t.c2})"></i>${t.n}</button>`).join('')}</div>`;
+const themePicker = () => `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="sw ${(db.settings.theme || 'fucsia') === k ? 'on' : ''}" data-act="theme" data-v="${k}"><i style="background:radial-gradient(60% 60% at 75% 20%,${t.c3},transparent 70%),linear-gradient(140deg,${t.c1},${t.c2})"></i>${t.n}</button>`).join('')}</div>`;
 SUB.ajustes = () => {
   const S = db.settings, perm = 'Notification' in window ? Notification.permission : 'unsupported';
   return `${cloudCard()}<div class="card"><div class="ct">🎨 Color de la marca</div><p class="cap">Cambia el color de la app, las facturas y los recibos.</p>${themePicker()}</div>
@@ -1244,12 +1271,12 @@ SUB.ajustes = () => {
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
     <div class="btns">${cloud.demo ? '<button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button>' : ''}<button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:12px">Mi Tienda · versión 2.3</p>`;
+  <p class="muted" style="text-align:center;font-size:12px">Modi Prim · versión 2.4</p>`;
 };
 
 /* ----- Onboarding ----- */
 function onboarding() {
-  return `<div class="onb"><div class="sp-logo" style="width:66px;height:66px;border-radius:22px">${icon('bag', 30)}</div>
+  return `<div class="onb"><div class="brandlogo" style="width:96px;height:96px">${logoSVG()}</div>
   <div class="big">Tu tienda,<br><i>bajo control.</i></div><p>Ventas, fiados por cuotas, inventario y ganancias desde tu celular. Fácil y sin cuaderno.</p>
   <div class="feat"><div>🧾 Facturas por WhatsApp</div><div>📒 Fiados por cuotas</div><div>📦 Inventario automático</div><div>📊 Informes con gráficas</div></div>
   <form class="card" data-form="onboard"><div class="field"><label class="l">Nombre de tu tienda</label><input name="name" required placeholder="Ej: Boutique Valentina"></div>
@@ -1335,6 +1362,7 @@ function notifCard(perm) {
 /* ---------- Recibos en imagen (canvas) ---------- */
 async function buildReceipt(kind, id) {
   try { await document.fonts.load("800 40px 'Plus Jakarta Sans'"); await document.fonts.load("500 20px 'Plus Jakarta Sans'"); } catch (e) {}
+  await logoFonts();
   const W = 1080, P = 56, IN = P + 52, R = W - P - 52, CW = W - 2 * P, H0 = 7000;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H0; const g = cv.getContext('2d');
   const S = db.settings, TH = theme(), FONT = "'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
@@ -1370,7 +1398,7 @@ async function buildReceipt(kind, id) {
   const grd = g.createLinearGradient(0, 0, W, 420); grd.addColorStop(0, TH.c1); grd.addColorStop(1, TH.c2); g.fillStyle = grd; g.fillRect(0, 0, W, 420);
   const rg = g.createRadialGradient(W - 140, 20, 10, W - 140, 20, 460); rg.addColorStop(0, rgba(TH.c3, .55)); rg.addColorStop(1, rgba(TH.c3, 0)); g.fillStyle = rg; g.fillRect(0, 0, W, 420);
   circ(W - 70, 30, 190, 'rgba(255,255,255,.06)'); circ(90, 400, 70, 'rgba(255,255,255,.05)');
-  box(P, 62, 108, 108, 32, 'rgba(255,255,255,.18)'); T(initials(S.name), P + 54, 132, 42, 800, '#fff', 'center');
+  circ(P + 54, 116, 60, 'rgba(255,255,255,.22)'); drawLogo(g, P + 54, 116, 56);
   T(fit(S.name, W - P * 2 - 140, 46, 800), P + 136, 108, 46, 800, '#fff');
   T(fit([S.phone && '☎ ' + S.phone, S.nit && 'NIT ' + S.nit].filter(Boolean).join('   ·   ') || (S.owner || ''), W - P * 2 - 140, 26, 500), P + 136, 152, 26, 500, 'rgba(255,255,255,.88)');
   const po = kind === 'po' ? db.purchases.find(x => x.id === id) : null, sl = kind === 'sale' ? db.sales.find(x => x.id === id) : null;
@@ -1794,7 +1822,7 @@ function loadDemo() {
   const keep = db.settings.name ? { ...db.settings } : null, th = db.settings.theme;
   db = defaultDB();
   Object.assign(db.settings, keep || { name: 'Boutique Valentina', owner: 'Valentina', phone: '300 123 4567', nit: '1.098.765.432-1', address: 'Calle 10 # 5-23, Centro' });
-  db.settings.theme = th || 'ciruela'; db.settings.lastNotif = '';
+  db.settings.theme = th || 'fucsia'; db.settings.lastNotif = '';
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
   const ago = (d, h = 11) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, Math.floor(rnd() * 59), 0, 0); return x.toISOString(); };
   const DEF = [['Blusa campesina', 'Blusas', 'M', 'Blanco', 28000, 55000, 30, 3, 6], ['Blusa satinada', 'Blusas', 'S', 'Rosa palo', 32000, 65000, 20, 2, 4], ['Jean mom fit', 'Pantalones', '8', 'Azul claro', 45000, 89000, 25, 3, 7],
@@ -1905,7 +1933,7 @@ function cloudTouch() {
 }
 function applyRemote(nd) {
   db = nd; persistLocal(); applyTheme(); syncNotifCache();
-  $('#spName') && ($('#spName').textContent = db.settings.name || 'Mi Tienda');
+  $('#spName') && ($('#spName').textContent = db.settings.name || 'Modi Prim');
   if (!sheets.length) { state.lastKey = ''; render(); }
 }
 async function syncNow() {
@@ -1983,7 +2011,9 @@ const AUTH_ERR = {
   'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar"', 'auth/weak-password': 'La contraseña debe tener mínimo 6 caracteres', 'auth/invalid-email': 'El correo no es válido',
   'auth/missing-password': 'Escribe la contraseña', 'auth/network-request-failed': 'Sin internet. Revisa la conexión', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos',
   'auth/unauthorized-domain': 'Esta página no está autorizada en Firebase (Dominios autorizados)', 'auth/operation-not-allowed': 'Este método de acceso no está activado en Firebase',
-  'auth/popup-blocked': 'El navegador bloqueó la ventana. Inténtalo de nuevo'
+  'auth/popup-blocked': 'El navegador bloqueó la ventana. Inténtalo de nuevo',
+  'auth/configuration-not-found': 'Falta activar Authentication en Firebase (Seguridad → Authentication → Comenzar)',
+  'auth/internal-error': 'Error de Firebase. Revisa que Authentication esté activado'
 };
 const authErr = e => { const c = e && e.code; if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return; console.warn(e); toast(AUTH_ERR[c] || 'No se pudo entrar. Inténtalo de nuevo', 'alert'); };
 const G_ICON = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
@@ -2016,7 +2046,7 @@ function loginForm() {
 }
 function loginScreen() {
   const busy = cloud.linking;
-  return `<div class="onb"><div class="sp-logo" style="width:66px;height:66px;border-radius:22px">${icon('bag', 30)}</div>
+  return `<div class="onb"><div class="brandlogo" style="width:110px;height:110px">${logoSVG()}</div>
   <div class="big">Tu tienda,<br><i>segura en la nube.</i></div>
   <p>Entra con tu cuenta. Todo se guarda solo: si el celular se daña o lo cambias, entras de nuevo y recuperas todo.</p>
   <div class="card">${busy ? '<div class="empty" style="padding:26px 0">☁️ Conectando con tu cuenta…</div>' : loginForm()}</div>
@@ -2059,7 +2089,8 @@ if (cloud.uid || localStorage.getItem('mitienda_fb_pending')) { localStorage.rem
 
 /* ---------- Inicio ---------- */
 applyTheme();
-$('#spName').textContent = db.settings.name || 'Mi Tienda';
+$('#spLogo').innerHTML = logoSVG();
+$('#spName').textContent = db.settings.name || 'Modi Prim';
 render();
 setTimeout(() => { const s = $('#splash'); s.classList.add('hide'); setTimeout(() => s.remove(), 600); }, 750);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(() => setupBgSync()).catch(() => {});
