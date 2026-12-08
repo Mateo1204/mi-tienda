@@ -383,6 +383,10 @@ html.lite .card,html.lite .kpi,html.lite .quick button,html.lite .pcard{box-shad
 .cloudcard{display:flex;gap:12px;align-items:center}
 .cloudcard .ci{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:22px;background:var(--soft);flex:none;color:var(--c2)}
 .cstat{font-size:12.5px;color:var(--muted);margin-top:2px}
+.onb .card .gbtn{margin-bottom:0}
+.demobar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:#1c1917;color:#fde68a;font-size:12.5px;font-weight:700}
+.demobar button{margin-left:auto;border:0;border-radius:12px;padding:7px 11px;background:#fde68a;color:#1c1917;font-weight:800;font-size:12px;flex:none}
+body.isdemo .top{top:0}
 .onb .acct{margin-top:10px;background:none;border:0;color:#fff;font-weight:800;font-size:14.5px;padding:12px;opacity:.95;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -691,11 +695,13 @@ function poText(o) {
 const app = $('#app');
 const TITLES = { home:'Inicio', sell:'Vender', inv:'Inventario', cart:'Cartera', rep:'Informes', more:'Más opciones' };
 function render() {
+  document.body.classList.toggle('isdemo', !!cloud.demo);
+  if (!cloud.uid && !cloud.demo) { app.innerHTML = loginScreen(); return; }
   if (!db.settings.name) { app.innerHTML = onboarding(); return; }
   const key = [state.tab, state.sub, state.period, state.rp, state.gp, state.invTab, state.cf, state.ft, state.cat].join('|');
   const anim = key !== state.lastKey; state.lastKey = key;
   const al = alerts();
-  app.innerHTML = `
+  app.innerHTML = `${cloud.demo ? `<div class="demobar">👀 Modo demostración · datos de ejemplo<button data-act="demoExit">Salir</button></div>` : ''}
   <header class="top">
     <button class="logo" data-act="sub" data-v="ajustes" aria-label="Mi negocio">${esc(initials(db.settings.name))}</button>
     <div class="grow"><h1>${esc(db.settings.name)}</h1><small>${TITLES[state.tab]}</small></div>
@@ -1237,8 +1243,8 @@ SUB.ajustes = () => {
     <p class="cap">Respaldo extra en un archivo. ${cloud.uid ? 'Tu información ya se guarda sola en la nube.' : 'Si cambias de celular, lo restauras aquí.'}</p>
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
-    <div class="btns"><button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button><button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:12px">Mi Tienda · versión 2.2</p>`;
+    <div class="btns">${cloud.demo ? '<button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button>' : ''}<button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
+  <p class="muted" style="text-align:center;font-size:12px">Mi Tienda · versión 2.3</p>`;
 };
 
 /* ----- Onboarding ----- */
@@ -1250,8 +1256,7 @@ function onboarding() {
     <div class="grid2"><div class="field"><label class="l">Tu nombre</label><input name="owner" placeholder="Valentina"></div><div class="field"><label class="l">Celular</label><input name="phone" inputmode="tel" placeholder="300 123 4567"></div></div>
     <label class="l">Color de tu marca</label>${themePicker()}
     <button class="btn" type="submit" style="margin-top:12px">Comenzar ${icon('chev')}</button></form>
-  <button class="btn ghost" data-act="demo" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)">✨ Ver con datos de ejemplo</button>
-  <button class="acct" data-act="cloudSheet">☁️ ¿Ya tienes cuenta? Entra y recupera tu información</button></div>`;
+  <p style="font-size:12.5px;opacity:.8;margin-top:12px;text-align:center">☁️ Conectada como ${esc(cloud.email)} · <button class="acct" style="margin:0;padding:0;font-size:12.5px" data-act="cloudOut">Cambiar cuenta</button></p></div>`;
 }
 
 /* ----- Notificaciones ----- */
@@ -1842,7 +1847,7 @@ const FBV = '12.6.0', SYNC_KEY = 'mitienda_sync_v1', CHUNK = 250;
 const cloud = { st: 'off', uid: '', email: '', rev: 0, dirty: false, gen: 0, hashes: {}, at: 0, user: null, fb: null, busy: false, again: false, unsub: null, linking: false };
 try { Object.assign(cloud, JSON.parse(localStorage.getItem(SYNC_KEY)) || {}); } catch (e) {}
 cloud.st = cloud.uid ? (navigator.onLine ? 'sync' : 'offline') : 'off';
-function saveSync() { const { uid, email, rev, dirty, hashes, at } = cloud; localStorage.setItem(SYNC_KEY, JSON.stringify({ uid, email, rev, dirty, hashes, at })); }
+function saveSync() { const { uid, email, rev, dirty, hashes, at, demo } = cloud; localStorage.setItem(SYNC_KEY, JSON.stringify({ uid, email, rev, dirty, hashes, at, demo })); }
 const strHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + str.length.toString(36); };
 function splitDB(d) {
   const parts = {}, misc = {};
@@ -1893,7 +1898,7 @@ async function remoteParts() { const { F, fs } = cloud.fb, q = await F.getDocsFr
 const hashesOf = parts => Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, strHash(v)]));
 const busyUI = () => sheets.length || state.co || state.po || state.cart.length;
 function cloudTouch() {
-  if (!cloud.uid) return;
+  if (!cloud.uid || cloud.demo) return;
   cloud.dirty = true; cloud.gen++; saveSync();
   clearTimeout(cloudTouch.t); cloudTouch.t = setTimeout(syncNow, 2500);
   if (cloud.st === 'ok') setCloud('sync');
@@ -1945,10 +1950,12 @@ async function syncNow() {
   }
 }
 async function onSignedIn(u) {
-  if (cloud.linking) return; cloud.linking = true;
+  if (cloud.linking) return; cloud.linking = true; if (!cloud.uid) render();
   try {
     const prev = cloud.uid; cloud.user = u; cloud.email = u.email || '';
     if (prev !== u.uid) {
+      if (cloud.demo) { cloud.demo = false; const th = db.settings.theme; db = defaultDB(); db.settings.theme = th; persistLocal(); }   // la demostración nunca se sube
+      if (!sheets.length) render();
       cloud.uid = u.uid; cloud.rev = 0; cloud.hashes = {}; setCloud('sync');
       const meta = await remoteMeta();
       const hasLocal = !!db.settings.name && (db.sales.length + db.products.length + db.clients.length) > 0;
@@ -1965,7 +1972,7 @@ async function onSignedIn(u) {
     if (cloud.unsub) cloud.unsub();
     cloud.unsub = cloud.fb.F.onSnapshot(metaRef(), s => { if (s.exists() && (s.data().rev || 0) > cloud.rev && !s.metadata.hasPendingWrites) syncNow(); }, () => {});
   } catch (e) { console.warn('nube', e); setCloud('error'); }
-  finally { cloud.linking = false; }
+  finally { cloud.linking = false; if (!cloud.uid) render(); }
 }
 function onSignedOut() {
   cloud.user = null; if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
@@ -1994,20 +2001,32 @@ function cloudSheet() {
       <div class="btns"><button class="btn sec" data-act="cloudSync">${icon('cloud')} Guardar ahora</button><button class="btn ghost" data-act="cloudOut">Cerrar sesión en este celular</button></div>`);
     return;
   }
-  openSheet(sheetHead(cloud.uid ? 'Vuelve a entrar' : 'Guarda tu tienda en la nube', 'Para no perder nada si el celular se daña o lo cambias') + `
-    <button class="gbtn" data-act="gLogin">${G_ICON} Continuar con Google</button>
+  openSheet(sheetHead(cloud.uid ? 'Vuelve a entrar' : 'Guarda tu tienda en la nube', 'Para no perder nada si el celular se daña o lo cambias') + loginForm() + `
+    <div class="hint">🔒 Solo tú puedes ver tu información.</div>`);
+}
+function loginForm() {
+  return `<button class="gbtn" data-act="gLogin">${G_ICON} Continuar con Google</button>
     <div class="orline">o con tu correo</div>
     <form data-form="login" id="loginForm">
       <div class="field"><label class="l">Correo</label><input name="email" type="email" inputmode="email" autocomplete="email" required placeholder="tucorreo@ejemplo.com" value="${esc(cloud.email || '')}"></div>
       <div class="field"><label class="l">Contraseña</label><input name="pass" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo 6 caracteres"></div>
       <div class="btns two"><button class="btn" type="submit">Entrar</button><button class="btn sec" type="button" data-act="cloudSignup">Crear cuenta</button></div>
     </form>
-    <button class="linkbtn" data-act="cloudForgot">¿Olvidaste tu contraseña?</button>
-    <div class="hint">🔒 Solo tú puedes ver tu información. Si ya usabas la app en este celular, lo que tienes se sube a tu cuenta.</div>`);
+    <button class="linkbtn" data-act="cloudForgot">¿Olvidaste tu contraseña?</button>`;
+}
+function loginScreen() {
+  const busy = cloud.linking;
+  return `<div class="onb"><div class="sp-logo" style="width:66px;height:66px;border-radius:22px">${icon('bag', 30)}</div>
+  <div class="big">Tu tienda,<br><i>segura en la nube.</i></div>
+  <p>Entra con tu cuenta. Todo se guarda solo: si el celular se daña o lo cambias, entras de nuevo y recuperas todo.</p>
+  <div class="card">${busy ? '<div class="empty" style="padding:26px 0">☁️ Conectando con tu cuenta…</div>' : loginForm()}</div>
+  <button class="btn ghost" data-act="demoStart" style="margin-top:14px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)">👀 Ver demostración (sin cuenta)</button></div>`;
 }
 const loginVals = () => { const f = $('#loginForm'); return f ? { email: f.email.value.trim(), pass: f.pass.value } : {}; };
 Object.assign(A, {
   cloudSheet: () => cloudSheet(),
+  demoStart: () => { cloud.demo = true; saveSync(); loadDemo(); applyTheme(); state.tab = 'home'; state.sub = ''; state.lastKey = ''; render(); scrollTo({ top: 0 }); toast('Modo demostración ✨'); },
+  demoExit: () => { cloud.demo = false; saveSync(); const th = db.settings.theme; db = defaultDB(); db.settings.theme = th; persistLocal(); state.cart = []; state.co = null; state.po = null; state.tab = 'home'; state.sub = ''; closeAll(); state.lastKey = ''; render(); scrollTo({ top: 0 }); },
   gLogin: async () => {
     try { const { Au, auth } = await fbLoad(); const pr = new Au.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
       await Au.signInWithPopup(auth, pr);
