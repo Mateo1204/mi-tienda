@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#2a0b54" id="metaTheme">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,14 +45,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sp-sub{opacity:.7;font-size:13px;font-weight:600;margin-top:4px;animation:rise .7s .25s var(--ease) both;text-align:center}
 
 /* Header */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(245,244,248,.74);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(245,244,248,.97);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
 .top.scrolled{border-color:var(--line);box-shadow:0 8px 24px -16px rgba(22,18,31,.3)}
 .logo{width:40px;height:40px;border-radius:13px;border:0;background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;box-shadow:0 8px 16px -8px var(--c2);flex:none}
 .top h1{font-size:16px;margin:0;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top small{color:var(--muted);font-size:12px;font-weight:600}
 .iconbtn{position:relative;width:40px;height:40px;border-radius:13px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none;transition:transform .2s var(--spring)}
 .iconbtn:active{transform:scale(.9)}
-.badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;animation:pulse 2.4s infinite}
+.badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;animation:pulse 2.4s 3}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.45)}60%{box-shadow:0 0 0 8px rgba(225,29,72,0)}}
 main{padding:6px 16px 16px}
 
@@ -70,8 +70,8 @@ main{padding:6px 16px 16px}
 @keyframes sheetin{from{transform:translateY(100%)}}
 @keyframes sheetout{to{transform:translateY(105%)}}
 .anim>*{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*55ms)}
-.anim .list>.row{animation:rise .5s var(--ease) both;animation-delay:calc(140ms + var(--j,0)*35ms)}
-.anim .pgrid>*{animation:rise .5s var(--ease) both;animation-delay:calc(80ms + var(--j,0)*30ms)}
+.anim .list>.row:nth-child(-n+12){animation:rise .45s var(--ease) both;animation-delay:calc(140ms + var(--j,0)*35ms)}
+.anim .pgrid>*:nth-child(-n+10){animation:rise .45s var(--ease) both;animation-delay:calc(80ms + var(--j,0)*30ms)}
 .anim .gbar{transform-box:fill-box;transform-origin:50% 100%;animation:growY .9s var(--ease) both;animation-delay:calc(200ms + var(--i)*70ms)}
 .gline{stroke-dasharray:1;stroke-dashoffset:0}
 .anim .gline{stroke-dashoffset:1;animation:draw 1.3s .55s var(--ease) forwards}
@@ -87,14 +87,14 @@ main{padding:6px 16px 16px}
 .greet .gn{font-family:'Instrument Serif',serif;font-size:36px;line-height:1.05;letter-spacing:-.01em}
 .greet .gn i{color:var(--c2)}
 .hero{position:relative;overflow:hidden;isolation:isolate;border-radius:28px;padding:20px;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:var(--sh2);margin-bottom:14px}
-.hero .orb{position:absolute;border-radius:50%;filter:blur(30px);z-index:-1;background:var(--glow2);animation:float 9s ease-in-out infinite}
+.hero .orb{position:absolute;border-radius:50%;z-index:-1;background:radial-gradient(closest-side,var(--glow2),transparent)}
 .hero .orb.a{width:220px;height:220px;right:-70px;top:-90px}
-.hero .orb.b{width:140px;height:140px;left:-40px;bottom:-70px;opacity:.6;animation-delay:-4s}
+.hero .orb.b{width:160px;height:160px;left:-50px;bottom:-80px;opacity:.6}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.16) 48%,transparent 62%);transform:translateX(-120%);z-index:-1}
 .anim .hero::after{animation:sweep 2.2s .7s var(--ease)}
 .hl{font-size:12.5px;font-weight:700;opacity:.8}
 .hv{font-size:clamp(32px,10vw,44px);font-weight:800;letter-spacing:-.04em;margin:2px 0 8px;line-height:1.1}
-.delta{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);backdrop-filter:blur(4px)}
+.delta{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16)}
 .hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
 .hstats span{display:block;font-size:11.5px;opacity:.72;font-weight:600}
 .hstats b{font-size:15px;font-weight:800;white-space:nowrap}
@@ -116,7 +116,7 @@ main{padding:6px 16px 16px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;margin-bottom:12px;scrollbar-width:none}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .chips::-webkit-scrollbar{display:none}
-.chip{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap;transition:all .25s var(--ease);flex:none}
+.chip{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);white-space:nowrap;transition:background-color .25s,color .25s,border-color .25s;flex:none}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 6px 14px -6px rgba(22,18,31,.5)}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .quick button{background:#fff;border:0;border-radius:20px;padding:12px 4px 10px;box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11.5px;font-weight:700;transition:transform .2s var(--spring)}
@@ -144,7 +144,7 @@ main{padding:6px 16px 16px}
 .minibtn .ic{width:15px;height:15px}
 
 /* Bottom nav */
-nav.bottom{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 20px);max-width:540px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;border-radius:26px;background:rgba(255,255,255,.84);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);box-shadow:0 16px 40px -14px rgba(22,18,31,.35),0 0 0 1px rgba(22,18,31,.05)}
+nav.bottom{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:calc(100% - 20px);max-width:540px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;border-radius:26px;background:rgba(255,255,255,.98);box-shadow:0 16px 40px -14px rgba(22,18,31,.35),0 0 0 1px rgba(22,18,31,.05)}
 nav.bottom .ind{position:absolute;top:6px;left:0;height:calc(100% - 12px);border-radius:20px;background:var(--soft);transition:transform .5s var(--spring),width .5s var(--spring),opacity .25s;z-index:0;opacity:0}
 nav.bottom button{position:relative;z-index:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:700;color:var(--faint);padding:7px 0;transition:color .3s}
 nav.bottom button.on{color:var(--c2)}
@@ -178,7 +178,7 @@ input.big{font-size:26px;font-weight:800;padding:16px;letter-spacing:-.02em}
 .searchrow{display:flex;gap:10px;margin-bottom:12px;align-items:center}
 .searchrow .search{flex:1;margin:0}
 .seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#efecf4;border-radius:16px;padding:4px;margin-bottom:12px;gap:4px}
-.seg button{border:0;background:none;padding:11px 6px;border-radius:12px;font-weight:800;font-size:13.5px;color:var(--muted);transition:all .3s var(--ease)}
+.seg button{border:0;background:none;padding:11px 6px;border-radius:12px;font-weight:800;font-size:13.5px;color:var(--muted);transition:background-color .25s,color .25s}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(22,18,31,.1)}
 .hint{font-size:12.5px;color:var(--muted);background:#f7f5fa;border-radius:14px;padding:10px 12px;margin-bottom:12px}
 .pickfield{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:18px;background:#fff;text-align:left;margin-bottom:12px;transition:border-color .2s}
@@ -208,9 +208,11 @@ input.big{font-size:26px;font-weight:800;padding:16px;letter-spacing:-.02em}
 .planbox .pb-h{display:flex;justify-content:space-between;gap:8px;padding:10px 0 8px;font-size:13.5px;cursor:pointer}
 
 /* Sheets */
-.backdrop{position:fixed;inset:0;z-index:50;background:rgba(14,10,22,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;animation:fade .25s}
+.backdrop{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:var(--kb,0px);z-index:50;background:rgba(14,10,22,.5);display:flex;align-items:flex-end;justify-content:center;animation:fade .25s}
 .backdrop.closing{animation:fadeout .24s forwards;pointer-events:none}
-.sheet{background:#fff;width:100%;max-width:560px;max-height:93vh;overflow:auto;border-radius:28px 28px 0 0;padding:6px 18px calc(24px + env(safe-area-inset-bottom));animation:sheetin .5s var(--spring);overscroll-behavior:contain;box-shadow:0 120px 0 #fff}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:calc(100% - 24px);overflow:auto;-webkit-overflow-scrolling:touch;border-radius:28px 28px 0 0;padding:6px 18px calc(24px + env(safe-area-inset-bottom));animation:sheetin .36s cubic-bezier(.2,.9,.25,1);overscroll-behavior:contain}
+.sheet.tall{height:calc(100% - 24px)}
+body.kb .sheet{padding-bottom:16px}
 .backdrop.closing .sheet{animation:sheetout .24s var(--ease) forwards}
 .sheet .grab{width:42px;height:5px;background:#dcd7e3;border-radius:9px;margin:6px auto 12px}
 .sheet h2{font-size:21px;margin:0 0 3px;font-weight:800;letter-spacing:-.02em}
@@ -219,12 +221,12 @@ input.big{font-size:26px;font-weight:800;padding:16px;letter-spacing:-.02em}
 .sheet .search.sticky{position:sticky;top:-6px;z-index:2;background:#fff;padding:6px 0;margin-top:-6px}
 .row.create{border:1.5px dashed var(--c2)!important;border-radius:16px;padding:10px 12px!important;margin-bottom:6px;background:var(--soft2);width:100%;text-align:left}
 .row.create .avatar{background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff;width:40px;height:40px;font-size:22px}
-.dlg{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(14,10,22,.45);backdrop-filter:blur(4px);animation:fade .2s}
+.dlg{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(14,10,22,.5);animation:fade .2s}
 .dlg .box{background:#fff;border-radius:26px;padding:22px;max-width:360px;width:100%;animation:pop .4s var(--spring);text-align:center;box-shadow:var(--sh2)}
 .dlg h3{margin:6px 0;font-size:19px}
 .dlg p{color:var(--muted);margin:0 0 18px;font-size:14px}
 .dlg .di{width:56px;height:56px;border-radius:18px;margin:0 auto 6px;display:grid;place-items:center;font-size:26px;background:var(--soft)}
-.done{position:fixed;inset:0;z-index:80;display:grid;place-items:center;align-content:center;background:rgba(255,255,255,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:fade .2s}
+.done{position:fixed;inset:0;z-index:80;display:grid;place-items:center;align-content:center;background:rgba(255,255,255,.94);animation:fade .2s}
 .done.out{animation:fadeout .3s forwards}
 .done svg{width:110px;height:110px;animation:pop .5s var(--spring)}
 .done circle{fill:none;stroke:#10b981;stroke-width:6;stroke-dasharray:290;stroke-dashoffset:290;animation:draw .6s var(--ease) forwards}
@@ -245,6 +247,7 @@ input.big{font-size:26px;font-weight:800;padding:16px;letter-spacing:-.02em}
 .pcard.free .em{background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff}
 .pcard .inc{position:absolute;top:-6px;left:-6px;background:var(--c2);color:#fff;font-weight:800;font-size:12px;min-width:26px;height:26px;border-radius:13px;display:grid;place-items:center;border:3px solid var(--bg);animation:pop .35s var(--spring)}
 .cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:536px;z-index:29;background:var(--ink);color:#fff;border-radius:22px;padding:12px 12px 12px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 18px 34px -14px rgba(22,18,31,.6);border:0;text-align:left;animation:rise .4s var(--spring)}
+.cartbar.noanim{animation:none}
 .cartbar .cb{background:linear-gradient(140deg,var(--c2),var(--c3));border-radius:15px;padding:10px 14px;font-weight:800;display:flex;align-items:center;gap:6px;color:#fff}
 
 /* Compras */
@@ -349,6 +352,26 @@ input.big{font-size:26px;font-weight:800;padding:16px;letter-spacing:-.02em}
 .onb .feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:20px;animation:rise .7s .15s var(--ease) both}
 .onb .feat div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 12px;font-size:13px;font-weight:600}
 
+/* Teclado abierto: se ocultan las barras fijas para dejar espacio */
+body.kb nav.bottom,body.kb .cartbar{display:none}
+body.kb #app{padding-bottom:65vh}
+/* Modo ligero (celulares sencillos) */
+html.lite .anim>*,html.lite .anim .list>.row,html.lite .anim .pgrid>*,html.lite .anim .gbar,html.lite .anim .seg,html.lite .anim .hb i,html.lite .anim .stackbar i,html.lite .anim .prog i,html.lite .anim .gdot{animation:none}
+html.lite .anim .gline{animation:none;stroke-dashoffset:0}
+html.lite .hero::after,html.lite .hero .orb{display:none}
+html.lite .sheet{animation-duration:.2s}
+html.lite .card,html.lite .kpi,html.lite .quick button,html.lite .pcard{box-shadow:0 1px 3px rgba(22,18,31,.08)}
+/* Interruptores */
+.tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.tg input{display:none}
+.tg b{display:block;font-size:14.5px}
+.tg small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.tg i{width:50px;height:30px;border-radius:15px;background:#e3dfea;position:relative;transition:background-color .25s;flex:none}
+.tg i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s var(--ease)}
+.tg input:checked+i{background:var(--ok)}
+.tg input:checked+i::after{transform:translateX(20px)}
+.tg.sub{padding-left:8px}
+.nstat{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--muted);background:#f7f5fa;border-radius:14px;padding:10px 12px;margin:10px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -460,12 +483,14 @@ const pdesc = p => [p.size && 'Talla ' + p.size, p.color].filter(Boolean).join('
 /* ---------- Base de datos ---------- */
 const defaultDB = () => ({
   settings: { name:'', owner:'', phone:'', nit:'', address:'', cc:'57', cuotas:1, freq:15, theme:'ciruela',
-    thanks:'¡Gracias por tu compra! Te esperamos pronto 💜', lastNotif:'' },
+    thanks:'¡Gracias por tu compra! Te esperamos pronto 💜', lastNotif:'', anim:'auto',
+    notif:{ on:false, vencidas:true, pronto:true, dias:3, stock:true, resumen:false } },
   products:[], clients:[], sales:[], payments:[], purchases:[], expenses:[], seq:{ F:0, R:0, C:0, S:0 }
 });
 function migrate(d) {
   const b = defaultDB();
   d = { ...b, ...d, settings: { ...b.settings, ...d.settings }, seq: { ...b.seq, ...d.seq } };
+  d.settings.notif = { ...b.settings.notif, ...(d.settings.notif || {}) };
   d.purchases = (d.purchases || []).map((p, i) => p.items ? p : { id: p.id, num: 'OC-' + pad4(i + 1), date: p.date, supplier: p.supplier || '', kind: 'compra', items: [{ pid: p.pid, name: p.name, desc: '', qty: p.qty, cost: p.cost }], total: p.total });
   if (!d.seq.C) d.seq.C = d.purchases.length;
   d.sales.forEach(s => { if (s.type === 'credito' && !s.plan) { s.plan = [{ n: 1, due: s.due || dayOf(s.date), amount: s.total - (s.paid || 0) }]; s.cuotas = 1; s.freq = 0; } });
@@ -473,7 +498,7 @@ function migrate(d) {
 }
 function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return migrate(d); } catch (e) {} return defaultDB(); }
 let db = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('No se pudo guardar en este dispositivo', 'alert'); } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('No se pudo guardar en este dispositivo', 'alert'); } clearTimeout(save.t); save.t = setTimeout(syncNotifCache, 800); };
 const prod = id => db.products.find(p => p.id === id);
 const client = id => db.clients.find(c => c.id === id);
 const state = { tab:'home', sub:'', period:'mes', cat:'', cart:[], co:null, op:null, po:null, invTab:'prod', cf:'deuda', rp:'mes', ft:'ventas', gp:'mes', lastKey:'', indX:null, indW:0 };
@@ -486,7 +511,11 @@ function applyTheme() {
   s.setProperty('--soft', mix(T.c2, '#ffffff', .88)); s.setProperty('--soft2', mix(T.c2, '#ffffff', .95));
   s.setProperty('--glow', rgba(T.c3, .26)); s.setProperty('--glow2', rgba(T.c3, .6));
   $('#metaTheme').content = T.c1;
+  applyAnim();
 }
+const lowEnd = () => (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+const isLite = () => { const m = db.settings.anim || 'auto'; return m === 'lite' || (m === 'auto' && !!lowEnd()); };
+function applyAnim() { document.documentElement.classList.toggle('lite', isLite()); }
 
 /* ---------- Lógica de negocio ---------- */
 function range(p) {
@@ -688,6 +717,7 @@ function navInd() {
   ind.style.opacity = 1; ind.style.transform = `translateX(${x}px)`; ind.style.width = w + 'px'; state.indX = x; state.indW = w;
 }
 function countUps(root) {
+  if (isLite()) return;
   root.querySelectorAll('[data-count]').forEach(el => {
     const to = +el.dataset.count, t0 = performance.now(), d = 900;
     const f = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = money(to * e); if (k < 1) requestAnimationFrame(f); };
@@ -777,7 +807,7 @@ V.sell = () => {
       <span class="pn">${esc(p.name)}</span><span class="pd">${esc(pdesc(p)) || '&nbsp;'}</span><span class="pp">${money(p.price)}</span></button>`; }).join('')}
   </div>
   ${!db.products.length ? `<div class="hint" style="margin-top:14px">💡 Agrega tus productos en <b>Inventario</b> para que aparezcan aquí, o usa <b>Prenda sin registrar</b> para vender de una vez.</div>` : ''}
-  <div style="height:${state.cart.length ? 76 : 0}px"></div>`;
+  <div id="cartSpace" style="height:${state.cart.length ? 76 : 0}px"></div>`;
 };
 const cartLine = i => { if (i.free) return { name: i.free.name, desc: 'Sin registrar', price: i.free.price, cost: i.free.cost, emoji: '🏷️', bg: '#f3f0f7', stock: Infinity, cat: 'Sin registrar' };
   const p = prod(i.pid); return { name: p.name, desc: pdesc(p), price: p.price, cost: p.cost, emoji: catEmoji(p.cat), bg: tint(p.cat), stock: p.stock, cat: p.cat }; };
@@ -788,8 +818,17 @@ function addToCart(id) {
   const it = state.cart.find(i => i.pid === id), q = it ? it.qty : 0;
   if (q + 1 > p.stock) { toast(p.stock ? `Solo hay ${p.stock} en inventario` : 'Producto agotado', 'alert'); return; }
   if (it) it.qty++; else state.cart.push({ key: id, pid: id, qty: 1 });
-  if (navigator.vibrate) navigator.vibrate(12);
-  render();
+  try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+  const card = document.querySelector(`.pcard[data-id="${id}"]`);
+  if (card) { let b = card.querySelector('.inc'); if (!b) { b = document.createElement('span'); b.className = 'inc'; card.prepend(b); } else { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } b.textContent = it ? it.qty : 1; }
+  updCartBar();
+}
+function updCartBar() {
+  const bar = document.querySelector('.cartbar'), sp = $('#cartSpace');
+  if (!state.cart.length) { if (bar) bar.remove(); if (sp) sp.style.height = '0px'; return; }
+  if (bar) bar.outerHTML = cartBar().replace('class="cartbar"', 'class="cartbar noanim"');
+  else { const n = $('nav.bottom'); if (n) n.insertAdjacentHTML('beforebegin', cartBar()); }
+  if (sp) sp.style.height = '76px';
 }
 function freeSheet() {
   openSheet(sheetHead('Prenda sin registrar', 'Para la ropa que ya tenías en la tienda') + `
@@ -855,7 +894,7 @@ function picker({ title, sub, ph, rows, createText, onPick, onCreate }) {
     <div class="search sticky">${icon('search')}<input type="search" data-pk data-filter=".pkl .row" placeholder="${ph}" autocomplete="off"></div>
     ${onCreate ? `<button class="row create" data-act="pkNew"><span class="avatar">+</span><div class="grow"><b id="pkNewT">${esc(createText(''))}</b><small>No está en la lista</small></div></button>` : ''}
     <div class="list pkl">${rows.map(r => `<div class="row tap" data-act="pkPick" data-id="${r.id}" data-s="${esc(norm(r.s))}">${r.av}<div class="grow"><b>${r.t}</b><small>${r.sub}</small></div>${r.right || ''}</div>`).join('')}</div>
-    <div class="empty pke" ${rows.length ? 'hidden' : ''}>${rows.length ? 'Sin resultados' : 'La lista está vacía'}</div>`, 'pkr');
+    <div class="empty pke" ${rows.length ? 'hidden' : ''}>${rows.length ? 'Sin resultados' : 'La lista está vacía'}</div>`, 'pkr tall');
   setTimeout(() => { const i = b.querySelector('input'); if (i && matchMedia('(pointer:fine)').matches) i.focus(); }, 350);
 }
 function pickClient(walkin, cb) {
@@ -1175,15 +1214,15 @@ SUB.ajustes = () => {
     <div class="grid2"><div class="field"><label class="l">Indicativo del país</label><input name="cc" inputmode="numeric" value="${esc(S.cc)}"></div><div></div></div>
     <div class="field"><label class="l">Mensaje de agradecimiento</label><textarea name="thanks" rows="2">${esc(S.thanks)}</textarea></div>
     <button class="btn" type="submit">${icon('check')} Guardar datos</button></form></div>
-  <div class="card"><div class="ct">🔔 Notificaciones de cobro</div>
-    <p class="cap">Al abrir la app cada día te avisamos quién tiene cuotas vencidas o por vencer.</p>
-    ${perm === 'granted' ? '<span class="tag ok">✓ Notificaciones activadas</span>' : perm === 'unsupported' ? '<span class="tag mut">Este navegador no permite notificaciones</span>' : `<button class="btn sec" data-act="notifPerm">${icon('bell')} Activar notificaciones</button>`}</div>
+  ${notifCard(perm)}
+  <div class="card"><div class="ct">⚡ Animaciones</div><p class="cap">Si el celular se siente lento, usa <b>Ligeras</b>. En automático la app lo decide según el celular${lowEnd() ? ' (este celular usa el modo ligero)' : ''}.</p>
+    <div class="seg three" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[['auto', 'Automático'], ['full', 'Completas'], ['lite', 'Ligeras']].map(([v, l]) => `<button type="button" class="${(S.anim || 'auto') === v ? 'on' : ''}" data-act="animMode" data-v="${v}">${l}</button>`).join('')}</div></div>
   <div class="card"><div class="ct">💾 Copia de seguridad</div>
     <p class="cap">Guarda un archivo con toda la información. Si cambias de celular, lo restauras aquí.</p>
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
     <div class="btns"><button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button><button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:12px">Mi Tienda · versión 2.0</p>`;
+  <p class="muted" style="text-align:center;font-size:12px">Mi Tienda · versión 2.1</p>`;
 };
 
 /* ----- Onboarding ----- */
@@ -1206,16 +1245,69 @@ function notifSheet() {
   <div class="list">${al.length ? al.map(alertRow).join('') : '<div class="empty"><div class="e">🎉</div>No hay cuotas vencidas ni próximas</div>'}</div>
   ${low.length ? `<div class="ct" style="margin-top:14px">📦 Inventario bajo (${low.length})</div><div class="list">${low.map(lowRow).join('')}</div>` : ''}`);
 }
-function dailyNotify() {
+/* Notificaciones en el celular: se eligen por tipo en Ajustes */
+function notifLines(N = db.settings.notif) {
+  const t = today(), out = [], list = cartera().list;
+  if (N.vencidas) { const v = list.filter(x => x.L.overdue.length); if (v.length) out.push(`⚠️ ${plural(v.length, 'cliente tiene', 'clientes tienen')} cuotas vencidas: ${v.slice(0, 3).map(x => firstName(x.c.name) + ' ' + money(x.L.overdueAmt)).join(', ')}`); }
+  if (N.pronto) { const p = []; list.forEach(x => x.L.pend.forEach(q => { const d = diffDays(t, q.due); if (d >= 0 && d <= N.dias) p.push({ n: firstName(x.c.name), d }); }));
+    p.sort((a, b) => a.d - b.d);
+    if (p.length) out.push(`📅 ${plural(p.length, 'cuota vence', 'cuotas vencen')} pronto: ${p.slice(0, 3).map(o => o.n + (o.d === 0 ? ' hoy' : o.d === 1 ? ' mañana' : ` en ${o.d} días`)).join(', ')}`); }
+  if (N.stock) { const l = db.products.filter(p => p.stock <= p.min); if (l.length) out.push(`📦 Poco inventario: ${l.slice(0, 3).map(p => p.name).join(', ')}${l.length > 3 ? ` y ${l.length - 3} más` : ''}`); }
+  if (N.resumen) { const Y = stats(prevRange('hoy')); out.push(`📊 Ayer: ${plural(Y.n, 'venta', 'ventas')} por ${money(Y.ventas)}, recibiste ${money(Y.recibido)}`); }
+  return out;
+}
+async function showNotif(title, body) {
+  const opts = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'mitienda', renotify: true };
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.showNotification(title, opts); return true; } } catch (e) {}
+  try { new Notification(title, opts); return true; } catch (e) { return false; }
+}
+const NURL = () => new URL('./__notif.json', document.baseURI).href;
+async function readNotifCache() { try { const c = await caches.open('mitienda-data'), r = await c.match(NURL()); return r ? await r.json() : null; } catch (e) { return null; } }
+async function syncNotifCache(extra = {}) {
   try {
-    if (!('Notification' in window) || Notification.permission !== 'granted' || db.settings.lastNotif === today()) return;
-    const al = alerts(); if (!al.length) return;
-    const v = al.filter(a => a.level === 'bad').length;
-    const body = `${v ? `${plural(v, 'cliente tiene', 'clientes tienen')} cuotas vencidas. ` : ''}${al.slice(0, 3).map(a => firstName(a.c.name) + ' (' + money(a.L.debt) + ')').join(', ')}`;
-    const opts = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'cobros' };
-    if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification('💰 Cobros pendientes', opts)); else new Notification('💰 Cobros pendientes', opts);
-    db.settings.lastNotif = today(); save();
+    if (!('caches' in window)) return;
+    const N = db.settings.notif, inst = [];
+    db.clients.forEach(c => { const L = ledger(c.id); L.pend.forEach(q => inst.push({ n: firstName(c.name), due: q.due, amt: q.pend })); });
+    const prev = await readNotifCache();
+    const data = { N, shop: db.settings.name || 'Mi Tienda', inst, low: db.products.filter(p => p.stock <= p.min).map(p => p.name), last: (prev && prev.last) || db.settings.lastNotif || '', ...extra };
+    const c = await caches.open('mitienda-data'); await c.put(NURL(), new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }));
   } catch (e) {}
+}
+async function setupBgSync() {
+  state.bg = 'none';
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration(); if (!reg || !('periodicSync' in reg)) return;
+    if (!db.settings.notif.on) { await reg.periodicSync.unregister('cobros'); state.bg = 'off'; return; }
+    const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+    if (st.state === 'granted') { await reg.periodicSync.register('cobros', { minInterval: 12 * 3600 * 1000 }); state.bg = 'ok'; } else state.bg = 'install';
+  } catch (e) { state.bg = 'install'; }
+}
+async function dailyNotify() {
+  try {
+    const N = db.settings.notif;
+    if (!N.on || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const c = await readNotifCache(); if (db.settings.lastNotif === today() || (c && c.last === today())) return;
+    const lines = notifLines(); if (!lines.length) return;
+    await showNotif(`🔔 ${db.settings.name || 'Mi Tienda'}`, lines.join('\n'));
+    db.settings.lastNotif = today(); localStorage.setItem(KEY, JSON.stringify(db)); syncNotifCache({ last: today() });
+  } catch (e) {}
+}
+function notifCard(perm) {
+  const N = db.settings.notif, on = N.on && perm === 'granted';
+  const tg = (k, t, d, cls = '') => `<label class="tg ${cls}"><div class="grow"><b>${t}</b><small>${d}</small></div><input type="checkbox" data-nt="${k}" ${N[k] ? 'checked' : ''}><i></i></label>`;
+  const bgTxt = { ok: '✅ También llegan con la app cerrada (Android, una vez al día; el celular elige la hora).', install: '📲 Para que lleguen con la app cerrada, instálala en la pantalla de inicio. Mientras tanto llegan al abrirla cada día.', off: '', none: '📱 En este celular llegan al abrir la app (una vez al día). En iPhone debe estar instalada en la pantalla de inicio.' }[state.bg || 'none'];
+  return `<div class="card"><div class="ct">🔔 Notificaciones en el celular</div><p class="cap">Avisos en la pantalla del celular para que no se te pase ningún cobro. La campanita de arriba siempre muestra los pendientes.</p>
+    ${perm === 'unsupported' ? '<div class="nstat">⚠️ Este navegador no permite notificaciones. Abre la app en Chrome (Android) o instálala en Safari (iPhone).</div>' : `
+    <label class="tg" style="border-top:0"><div class="grow"><b>Recibir notificaciones</b><small>${on ? 'Activadas' : perm === 'denied' ? 'Bloqueadas en el navegador: permítelas en la configuración del sitio' : 'Desactivadas'}</small></div><input type="checkbox" data-nt="on" ${on ? 'checked' : ''}><i></i></label>
+    ${on ? `<div style="font-size:12px;font-weight:800;color:var(--muted);margin-top:6px">¿QUÉ QUIERES QUE TE AVISE?</div>
+      ${tg('vencidas', '⚠️ Cuotas vencidas', 'Clientes que ya debían haber pagado', 'sub')}
+      ${tg('pronto', '📅 Cuotas por vencer', `Avisar ${N.dias === 1 ? '1 día' : N.dias + ' días'} antes de la fecha`, 'sub')}
+      ${N.pronto ? `<div class="chips" style="padding-left:8px">${[1, 3, 5, 7].map(d => `<button type="button" class="chip ${N.dias === d ? 'on' : ''}" data-act="ntDias" data-v="${d}">${d === 1 ? '1 día antes' : d + ' días antes'}</button>`).join('')}</div>` : ''}
+      ${tg('stock', '📦 Poco inventario', 'Prendas que se están acabando', 'sub')}
+      ${tg('resumen', '📊 Resumen de ventas', 'Cuánto vendiste y recibiste el día anterior', 'sub')}
+      ${bgTxt ? `<div class="nstat">${bgTxt}</div>` : ''}
+      <button class="btn sec" data-act="ntTest">${icon('bell')} Enviar notificación de prueba</button>` : ''}`}</div>`;
 }
 
 /* ---------- Recibos en imagen (canvas) ---------- */
@@ -1521,7 +1613,9 @@ const A = {
   newExp: () => expenseSheet(),
   editExp: d => expenseSheet(d.id),
   delExp: async d => { if (!await ask({ title: '¿Eliminar este gasto?', ok: 'Eliminar', danger: true, emoji: '🗑️' })) return; db.expenses = db.expenses.filter(e => e.id !== d.id); save(); closeAll(); render(); toast('Gasto eliminado', 'trash'); },
-  notifPerm: async () => { const p = await Notification.requestPermission(); if (p === 'granted') { db.settings.lastNotif = ''; save(); dailyNotify(); toast('Notificaciones activadas'); } render(); },
+  ntDias: d => { db.settings.notif.dias = +d.v; save(); render(); },
+  ntTest: async () => { const l = notifLines(); const ok = await showNotif(`🔔 ${db.settings.name || 'Mi Tienda'}`, l.length ? l.join('\n') : '✅ Todo en orden: no hay cobros ni avisos pendientes hoy.'); toast(ok ? 'Notificación enviada' : 'No se pudo mostrar la notificación', ok ? 'bell' : 'alert'); },
+  animMode: d => { db.settings.anim = d.v; save(); applyAnim(); render(); toast(d.v === 'lite' ? 'Animaciones ligeras activadas' : d.v === 'full' ? 'Animaciones completas' : 'Animaciones automáticas'); },
   exportJson: () => { downloadBlob(new Blob([JSON.stringify(db)], { type: 'application/json' }), `respaldo-${norm(db.settings.name).replace(/\W+/g, '-')}-${today()}.json`); toast('Copia de seguridad guardada', 'download'); },
   importJson: () => $('#importFile').click(),
   csv: () => {
@@ -1540,7 +1634,7 @@ const FORMS = {
   onboard: f => { Object.assign(db.settings, { name: f.name.trim(), owner: f.owner.trim(), phone: f.phone.trim() }); save(); state.lastKey = ''; render(); toast(`¡Listo${f.owner ? ', ' + firstName(f.owner) : ''}! Empieza agregando tus productos`); },
   settings: f => { Object.assign(db.settings, { name: f.name.trim(), owner: f.owner, phone: f.phone, nit: f.nit, address: f.address, cuotas: Math.min(36, Math.max(1, +f.cuotas || 1)), freq: +f.freq || 15, cc: String(num(f.cc) || 57), thanks: f.thanks }); save(); render(); toast('Datos guardados'); },
   free: f => { const price = num(f.price), qty = Math.max(1, parseInt(f.qty) || 1); if (!price) return toast('Escribe el precio', 'alert');
-    state.cart.push({ key: 'f' + uid(), free: { name: f.name.trim(), price, cost: num(f.cost) }, qty }); closeSheet(); render(); toast('Agregado al carrito', 'bag'); },
+    state.cart.push({ key: 'f' + uid(), free: { name: f.name.trim(), price, cost: num(f.cost) }, qty }); closeSheet(); updCartBar(); toast('Agregado al carrito', 'bag'); },
   product: f => {
     const o = state.pf || {};
     const data = { name: f.name.trim(), cat: f.cat, code: f.code.trim(), size: f.size.trim(), color: f.color.trim(), cost: num(f.cost), price: num(f.price), min: Math.max(0, +f.min || 0) };
@@ -1622,7 +1716,46 @@ document.addEventListener('input', e => {
   if (t.closest('#pform')) updMargin();
   if (t.closest('#payForm')) updPay();
 });
-document.addEventListener('change', e => { const t = e.target; if (t.hasAttribute('data-co') && state.co) { state.co[t.name] = t.value; updCo(); } });
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.hasAttribute('data-co') && state.co) { state.co[t.name] = t.value; updCo(); }
+  if (t.dataset.nt) {
+    const k = t.dataset.nt, N = db.settings.notif;
+    if (k === 'on' && t.checked) {
+      if (!('Notification' in window)) { t.checked = false; return toast('Este navegador no permite notificaciones', 'alert'); }
+      const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (p !== 'granted') { t.checked = false; N.on = false; save(); render(); return toast('Permiso bloqueado. Actívalo en la configuración del navegador', 'alert'); }
+    }
+    N[k] = t.checked; if (k === 'on' && t.checked) db.settings.lastNotif = '';
+    save(); await setupBgSync(); await syncNotifCache(); render();
+    if (k === 'on') toast(t.checked ? 'Notificaciones activadas 🔔' : 'Notificaciones desactivadas', 'bell');
+  }
+});
+/* Teclado del celular: la ventana se ajusta y lo que buscas queda visible */
+(() => {
+  const vv = window.visualViewport; let maxH = innerHeight;
+  const onVV = () => {
+    maxH = Math.max(maxH, innerHeight);
+    const vh = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0, kb = Math.max(0, innerHeight - vh - top);
+    const rs = document.documentElement.style; rs.setProperty('--kb', kb + 'px'); rs.setProperty('--vvt', top + 'px');
+    const ae = document.activeElement, typing = ae && ae.matches && ae.matches('input:not([type=checkbox]):not([type=date]),textarea');
+    document.body.classList.toggle('kb', !!typing && (kb > 100 || innerHeight < maxH * .8));
+  };
+  if (vv) { vv.addEventListener('resize', onVV); vv.addEventListener('scroll', onVV); }
+  addEventListener('resize', onVV); addEventListener('orientationchange', () => { maxH = 0; setTimeout(onVV, 300); });
+  document.addEventListener('focusin', e => {
+    const t = e.target; if (!t.matches || !t.matches('input,textarea') || t.type === 'checkbox') return;
+    if (!matchMedia('(pointer:coarse)').matches) return;
+    setTimeout(() => {
+      onVV();
+      const sh = t.closest('.sheet');
+      if (sh) { if (!t.closest('.search.sticky')) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      if (t.type === 'search') { const h = ($('.top') || {}).offsetHeight || 60; scrollTo({ top: t.getBoundingClientRect().top + scrollY - h - 10, behavior: 'smooth' }); }
+      else t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 350);
+  });
+  document.addEventListener('focusout', () => setTimeout(onVV, 120));
+})();
 addEventListener('scroll', () => { const tp = $('.top'); if (tp) tp.classList.toggle('scrolled', scrollY > 8); }, { passive: true });
 addEventListener('resize', () => navInd());
 $('#importFile').addEventListener('change', e => {
@@ -1689,8 +1822,8 @@ applyTheme();
 $('#spName').textContent = db.settings.name || 'Mi Tienda';
 render();
 setTimeout(() => { const s = $('#splash'); s.classList.add('hide'); setTimeout(() => s.remove(), 600); }, 750);
-setTimeout(dailyNotify, 1800);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(() => setupBgSync()).catch(() => {});
+setTimeout(() => { syncNotifCache(); dailyNotify(); }, 1800);
 </script>
 </body>
 </html>
