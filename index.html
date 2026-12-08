@@ -372,6 +372,18 @@ html.lite .card,html.lite .kpi,html.lite .quick button,html.lite .pcard{box-shad
 .tg input:checked+i::after{transform:translateX(20px)}
 .tg.sub{padding-left:8px}
 .nstat{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--muted);background:#f7f5fa;border-radius:14px;padding:10px 12px;margin:10px 0}
+/* Nube */
+.cloudbtn{position:relative}
+.cloudbtn .cd{position:absolute;right:6px;bottom:6px;width:9px;height:9px;border-radius:50%;border:2px solid #fff;background:#a1a1aa}
+.cloudbtn[data-st=ok] .cd{background:#10b981}.cloudbtn[data-st=sync] .cd{background:#f59e0b}.cloudbtn[data-st=offline] .cd,.cloudbtn[data-st=error] .cd,.cloudbtn[data-st=expired] .cd{background:#ef4444}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;border-radius:18px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:15px;color:var(--ink)}
+.gbtn svg{width:20px;height:20px}
+.orline{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px;font-weight:700;margin:16px 0 10px}.orline::before,.orline::after{content:"";flex:1;height:1px;background:var(--line)}
+.linkbtn{background:none;border:0;color:var(--c2);font-weight:800;font-size:13.5px;padding:10px;width:100%}
+.cloudcard{display:flex;gap:12px;align-items:center}
+.cloudcard .ci{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:22px;background:var(--soft);flex:none;color:var(--c2)}
+.cstat{font-size:12.5px;color:var(--muted);margin-top:2px}
+.onb .acct{margin-top:10px;background:none;border:0;color:#fff;font-weight:800;font-size:14.5px;padding:12px;opacity:.95;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -403,6 +415,7 @@ const TINTS = ['#f1eafe','#ffe4ec','#e0f2fe','#dcfce7','#fef3c7','#fae8ff','#e0e
 const AV = [['#ede9fe','#6d28d9'],['#ffe4e6','#be123c'],['#e0f2fe','#0369a1'],['#dcfce7','#15803d'],['#fef3c7','#b45309'],['#fae8ff','#a21caf']];
 
 const I = {
+  cloud:'<path d="M7 19a5 5 0 0 1-.9-9.9A6.5 6.5 0 0 1 18.6 10 4.5 4.5 0 0 1 18 19z"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   bag:'<path d="M5 7h14l-1 14H6z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
   box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
@@ -498,7 +511,8 @@ function migrate(d) {
 }
 function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return migrate(d); } catch (e) {} return defaultDB(); }
 let db = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('No se pudo guardar en este dispositivo', 'alert'); } clearTimeout(save.t); save.t = setTimeout(syncNotifCache, 800); };
+const persistLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('No se pudo guardar en este dispositivo', 'alert'); } };
+const save = () => { persistLocal(); clearTimeout(save.t); save.t = setTimeout(syncNotifCache, 800); if (typeof cloudTouch === 'function') cloudTouch(); };
 const prod = id => db.products.find(p => p.id === id);
 const client = id => db.clients.find(c => c.id === id);
 const state = { tab:'home', sub:'', period:'mes', cat:'', cart:[], co:null, op:null, po:null, invTab:'prod', cf:'deuda', rp:'mes', ft:'ventas', gp:'mes', lastKey:'', indX:null, indW:0 };
@@ -685,6 +699,7 @@ function render() {
   <header class="top">
     <button class="logo" data-act="sub" data-v="ajustes" aria-label="Mi negocio">${esc(initials(db.settings.name))}</button>
     <div class="grow"><h1>${esc(db.settings.name)}</h1><small>${TITLES[state.tab]}</small></div>
+    ${cloud.uid ? `<button class="iconbtn cloudbtn" data-act="cloudSheet" data-st="${cloud.st}" aria-label="Nube">${icon('cloud', 18)}<span class="cd"></span></button>` : ''}
     <button class="iconbtn" data-act="nav" data-v="more" aria-label="Más opciones">${icon('grid', 18)}</button>
     <button class="iconbtn" data-act="notifs" aria-label="Notificaciones">${icon('bell', 18)}${al.length ? `<span class="badge">${al.length}</span>` : ''}</button>
   </header>
@@ -1172,7 +1187,8 @@ V.more = () => {
     ${item('opening', '', 'Pasar fiados del cuaderno', 'Registra deudas anteriores con cuotas', 'book', '#dcfce7', '#15803d')}
     ${item('sub', 'ajustes', 'Mi negocio, colores y respaldo', 'Datos de la tienda, color de marca, copia de seguridad', 'cog', '#f0edf4', '#716b85')}
   </div>
-  <div class="hint">💡 Toda la información se guarda en este celular. Haz una <b>copia de seguridad</b> cada semana desde “Mi negocio, colores y respaldo”.</div>`;
+  ${cloud.uid ? `<div class="hint">☁️ Tu información se guarda sola en la nube con <b>${esc(cloud.email || 'tu cuenta')}</b>. Si cambias de celular, entra con la misma cuenta.</div>`
+    : `<div class="hint tap" data-act="cloudSheet" style="cursor:pointer">⚠️ Tu información está <b>solo en este celular</b>. Si se daña o lo cambias, se pierde. <b style="color:var(--c2)">Guárdala en la nube →</b></div>`}`;
 };
 const SUB = {};
 SUB.gastos = () => {
@@ -1204,7 +1220,7 @@ SUB.facturas = () => {
 const themePicker = () => `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="sw ${(db.settings.theme || 'ciruela') === k ? 'on' : ''}" data-act="theme" data-v="${k}"><i style="background:radial-gradient(60% 60% at 75% 20%,${t.c3},transparent 70%),linear-gradient(140deg,${t.c1},${t.c2})"></i>${t.n}</button>`).join('')}</div>`;
 SUB.ajustes = () => {
   const S = db.settings, perm = 'Notification' in window ? Notification.permission : 'unsupported';
-  return `<div class="card"><div class="ct">🎨 Color de la marca</div><p class="cap">Cambia el color de la app, las facturas y los recibos.</p>${themePicker()}</div>
+  return `${cloudCard()}<div class="card"><div class="ct">🎨 Color de la marca</div><p class="cap">Cambia el color de la app, las facturas y los recibos.</p>${themePicker()}</div>
   <div class="card"><div class="ct">🏪 Datos del negocio</div><p class="cap">Así aparecerán en las facturas y recibos.</p>
   <form data-form="settings">
     <div class="field"><label class="l">Nombre de la tienda</label><input name="name" required value="${esc(S.name)}"></div>
@@ -1218,11 +1234,11 @@ SUB.ajustes = () => {
   <div class="card"><div class="ct">⚡ Animaciones</div><p class="cap">Si el celular se siente lento, usa <b>Ligeras</b>. En automático la app lo decide según el celular${lowEnd() ? ' (este celular usa el modo ligero)' : ''}.</p>
     <div class="seg three" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[['auto', 'Automático'], ['full', 'Completas'], ['lite', 'Ligeras']].map(([v, l]) => `<button type="button" class="${(S.anim || 'auto') === v ? 'on' : ''}" data-act="animMode" data-v="${v}">${l}</button>`).join('')}</div></div>
   <div class="card"><div class="ct">💾 Copia de seguridad</div>
-    <p class="cap">Guarda un archivo con toda la información. Si cambias de celular, lo restauras aquí.</p>
+    <p class="cap">Respaldo extra en un archivo. ${cloud.uid ? 'Tu información ya se guarda sola en la nube.' : 'Si cambias de celular, lo restauras aquí.'}</p>
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
     <div class="btns"><button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button><button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:12px">Mi Tienda · versión 2.1</p>`;
+  <p class="muted" style="text-align:center;font-size:12px">Mi Tienda · versión 2.2</p>`;
 };
 
 /* ----- Onboarding ----- */
@@ -1234,7 +1250,8 @@ function onboarding() {
     <div class="grid2"><div class="field"><label class="l">Tu nombre</label><input name="owner" placeholder="Valentina"></div><div class="field"><label class="l">Celular</label><input name="phone" inputmode="tel" placeholder="300 123 4567"></div></div>
     <label class="l">Color de tu marca</label>${themePicker()}
     <button class="btn" type="submit" style="margin-top:12px">Comenzar ${icon('chev')}</button></form>
-  <button class="btn ghost" data-act="demo" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)">✨ Ver con datos de ejemplo</button></div>`;
+  <button class="btn ghost" data-act="demo" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)">✨ Ver con datos de ejemplo</button>
+  <button class="acct" data-act="cloudSheet">☁️ ¿Ya tienes cuenta? Entra y recupera tu información</button></div>`;
 }
 
 /* ----- Notificaciones ----- */
@@ -1511,10 +1528,10 @@ function toast(msg, ic = 'check') {
   const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = icon(ic, 18) + esc(msg); document.body.appendChild(t);
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 2400);
 }
-function ask({ title, msg = '', ok = 'Aceptar', danger = false, emoji = '🤔' }) {
+function ask({ title, msg = '', ok = 'Aceptar', cancel = 'Cancelar', danger = false, emoji = '🤔' }) {
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'dlg';
-    d.innerHTML = `<div class="box"><div class="di" style="${danger ? 'background:var(--badSoft)' : ''}">${emoji}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="btns two"><button class="btn ghost" data-r="0">Cancelar</button><button class="btn ${danger ? 'danger' : ''}" data-r="1">${esc(ok)}</button></div></div>`;
+    d.innerHTML = `<div class="box"><div class="di" style="${danger ? 'background:var(--badSoft)' : ''}">${emoji}</div><h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="btns two"><button class="btn ghost" data-r="0">${esc(cancel)}</button><button class="btn ${danger ? 'danger' : ''}" data-r="1">${esc(ok)}</button></div></div>`;
     d.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b && e.target !== d) return; e.stopPropagation(); d.remove(); res(b ? b.dataset.r === '1' : false); });
     document.body.appendChild(d);
   });
@@ -1627,7 +1644,7 @@ const A = {
     loadDemo(); closeAll(); state.tab = 'home'; state.sub = ''; state.lastKey = ''; render(); scrollTo({ top: 0 }); toast('Datos de ejemplo cargados ✨'); },
   reset: async () => { if (!await ask({ title: '¿Borrar TODA la información?', msg: 'Ventas, clientes, inventario y cartera. No se puede deshacer.', ok: 'Continuar', danger: true, emoji: '⚠️' })) return;
     if (!await ask({ title: '¿Segura?', msg: 'Te recomendamos guardar una copia de seguridad antes.', ok: 'Sí, borrar todo', danger: true, emoji: '🗑️' })) return;
-    const th = db.settings.theme; db = defaultDB(); db.settings.theme = th; save(); state.cart = []; state.co = null; state.po = null; closeAll(); render(); }
+    const th = db.settings.theme; db = defaultDB(); db.settings.theme = th; save(); state.cart = []; state.co = null; state.po = null; closeAll(); render(); if (cloud.uid) toast('También se borró de la nube', 'cloud'); }
 };
 
 const FORMS = {
@@ -1816,6 +1833,210 @@ function loadDemo() {
   }
   save();
 }
+
+/* =========================================================
+   NUBE (Firebase): inicio de sesión y copia automática
+   ========================================================= */
+const FB_CFG = { apiKey: 'AIzaSyDD5a9N1DLuTW-cKZSoP0zRJIQGmzka8es', authDomain: 'tienda-modiprim.firebaseapp.com', projectId: 'tienda-modiprim', storageBucket: 'tienda-modiprim.firebasestorage.app', messagingSenderId: '1059189865581', appId: '1:1059189865581:web:a3c73992488ff48f645364' };
+const FBV = '12.6.0', SYNC_KEY = 'mitienda_sync_v1', CHUNK = 250;
+const cloud = { st: 'off', uid: '', email: '', rev: 0, dirty: false, gen: 0, hashes: {}, at: 0, user: null, fb: null, busy: false, again: false, unsub: null, linking: false };
+try { Object.assign(cloud, JSON.parse(localStorage.getItem(SYNC_KEY)) || {}); } catch (e) {}
+cloud.st = cloud.uid ? (navigator.onLine ? 'sync' : 'offline') : 'off';
+function saveSync() { const { uid, email, rev, dirty, hashes, at } = cloud; localStorage.setItem(SYNC_KEY, JSON.stringify({ uid, email, rev, dirty, hashes, at })); }
+const strHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + str.length.toString(36); };
+function splitDB(d) {
+  const parts = {}, misc = {};
+  Object.entries(d).forEach(([k, v]) => { if (Array.isArray(v)) { const n = Math.max(1, Math.ceil(v.length / CHUNK)); for (let i = 0; i < n; i++) parts[`${k}_${i}`] = JSON.stringify(v.slice(i * CHUNK, (i + 1) * CHUNK)); } else misc[k] = v; });
+  parts.misc = JSON.stringify(misc); return parts;
+}
+function joinDB(parts) {
+  const d = JSON.parse(parts.misc || '{}'), keys = Object.keys(parts).filter(k => k !== 'misc');
+  const sp = k => { const i = k.lastIndexOf('_'); return [k.slice(0, i), +k.slice(i + 1)]; };
+  keys.sort((a, b) => { const [ka, ia] = sp(a), [kb, ib] = sp(b); return ka < kb ? -1 : ka > kb ? 1 : ia - ib; })
+    .forEach(k => { const [key] = sp(k); (d[key] = d[key] || []).push(...JSON.parse(parts[k])); });
+  return migrate(d);
+}
+/* Combina dos versiones sin perder registros (si se editó lo mismo, gana este celular) */
+function mergeDB(local, remote) {
+  const out = { ...remote };
+  Object.keys(local).forEach(k => {
+    const L = local[k], Rm = remote[k];
+    if (Array.isArray(L) && Array.isArray(Rm)) { const m = new Map(); Rm.forEach(x => m.set(x.id || JSON.stringify(x), x)); L.forEach(x => m.set(x.id || JSON.stringify(x), x)); out[k] = [...m.values()]; }
+    else if (k === 'seq') { out.seq = { ...Rm }; Object.keys(L || {}).forEach(q => out.seq[q] = Math.max(L[q] || 0, (Rm || {})[q] || 0)); }
+    else if (k === 'settings') out.settings = { ...Rm, ...L };
+    else if (!(k in remote)) out[k] = L;
+  });
+  return migrate(out);
+}
+async function fbLoad() {
+  if (cloud.fb) return cloud.fb;
+  const b = `https://www.gstatic.com/firebasejs/${FBV}/`;
+  const [A, Au, F] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-auth.js'), import(b + 'firebase-firestore.js')]);
+  const app = A.initializeApp(FB_CFG), auth = Au.getAuth(app), fs = F.getFirestore(app);
+  auth.languageCode = 'es';
+  cloud.fb = { Au, F, auth, fs };
+  Au.onAuthStateChanged(auth, u => u ? onSignedIn(u) : onSignedOut());
+  return cloud.fb;
+}
+function setCloud(st) {
+  cloud.st = st;
+  document.querySelectorAll('.cloudbtn').forEach(b => b.dataset.st = st);
+  const el = $('#cloudSt'); if (el) el.innerHTML = cloudStatusText();
+}
+function cloudStatusText() {
+  const ago = cloud.at ? (() => { const m = Math.round((Date.now() - cloud.at) / 60000); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `el ${fdate(new Date(cloud.at).toISOString())}`; })() : '';
+  return { ok: `✅ Todo guardado en la nube${ago ? ' · ' + ago : ''}`, sync: '🔄 Guardando en la nube…', offline: '📴 Sin internet. Los cambios quedan en el celular y se suben solos al volver la señal.', error: '⚠️ No se pudo guardar en la nube. Se reintentará sola.', expired: '🔑 Tu sesión se cerró. Vuelve a entrar para seguir guardando en la nube.', off: '' }[cloud.st] || '';
+}
+const metaRef = () => cloud.fb.F.doc(cloud.fb.fs, 'tiendas', cloud.uid);
+async function remoteMeta() { const s = await cloud.fb.F.getDocFromServer(metaRef()); return s.exists() ? s.data() : null; }
+async function remoteParts() { const { F, fs } = cloud.fb, q = await F.getDocsFromServer(F.collection(fs, 'tiendas', cloud.uid, 'partes')), parts = {}; q.forEach(d => parts[d.id] = d.data().d); return parts; }
+const hashesOf = parts => Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, strHash(v)]));
+const busyUI = () => sheets.length || state.co || state.po || state.cart.length;
+function cloudTouch() {
+  if (!cloud.uid) return;
+  cloud.dirty = true; cloud.gen++; saveSync();
+  clearTimeout(cloudTouch.t); cloudTouch.t = setTimeout(syncNow, 2500);
+  if (cloud.st === 'ok') setCloud('sync');
+}
+function applyRemote(nd) {
+  db = nd; persistLocal(); applyTheme(); syncNotifCache();
+  $('#spName') && ($('#spName').textContent = db.settings.name || 'Mi Tienda');
+  if (!sheets.length) { state.lastKey = ''; render(); }
+}
+async function syncNow() {
+  if (!cloud.user || !cloud.fb) return;
+  if (cloud.busy) { cloud.again = true; return; }
+  if (!navigator.onLine) return setCloud('offline');
+  cloud.busy = true; setCloud('sync');
+  try {
+    for (let tries = 0; tries < 4; tries++) {
+      const meta = await remoteMeta(), rrev = meta ? meta.rev || 0 : 0;
+      if (rrev > cloud.rev) {
+        if (busyUI() && cloud.rev > 0) { cloud.again = true; break; }      // espera a que termine lo que está haciendo
+        const parts = await remoteParts(), rdb = joinDB(parts);
+        const nd = cloud.dirty ? mergeDB(db, rdb) : rdb;
+        cloud.rev = rrev; cloud.hashes = hashesOf(parts); applyRemote(nd);
+        if (!cloud.dirty) break;
+      }
+      if (!cloud.dirty && meta) break;
+      if (!db.settings.name) { cloud.dirty = false; break; }
+      const gen = cloud.gen, parts = splitDB(db), hs = hashesOf(parts);
+      const changed = Object.keys(parts).filter(k => cloud.hashes[k] !== hs[k]), removed = Object.keys(cloud.hashes).filter(k => !(k in parts));
+      const { F, fs } = cloud.fb, base = cloud.rev;
+      try {
+        await F.runTransaction(fs, async tx => {
+          const m = await tx.get(metaRef()); if ((m.exists() ? m.data().rev || 0 : 0) !== base) throw new Error('stale');
+          changed.forEach(k => tx.set(F.doc(fs, 'tiendas', cloud.uid, 'partes', k), { d: parts[k] }));
+          removed.forEach(k => tx.delete(F.doc(fs, 'tiendas', cloud.uid, 'partes', k)));
+          tx.set(metaRef(), { rev: base + 1, at: F.serverTimestamp(), shop: db.settings.name, parts: Object.keys(parts).length, v: 1 });
+        });
+      } catch (e) { if (e && e.message === 'stale') continue; throw e; }
+      cloud.rev = base + 1; cloud.hashes = hs;
+      if (cloud.gen === gen) cloud.dirty = false;
+      break;
+    }
+    cloud.at = Date.now(); setCloud(cloud.dirty ? 'sync' : 'ok');
+  } catch (e) {
+    console.warn('nube', e); setCloud(navigator.onLine ? 'error' : 'offline');
+    clearTimeout(syncNow.retry); syncNow.retry = setTimeout(syncNow, 30000);
+  } finally {
+    cloud.busy = false; saveSync();
+    if (cloud.again || (cloud.dirty && cloud.st === 'sync')) { cloud.again = false; setTimeout(syncNow, cloud.dirty ? 1500 : 8000); }
+  }
+}
+async function onSignedIn(u) {
+  if (cloud.linking) return; cloud.linking = true;
+  try {
+    const prev = cloud.uid; cloud.user = u; cloud.email = u.email || '';
+    if (prev !== u.uid) {
+      cloud.uid = u.uid; cloud.rev = 0; cloud.hashes = {}; setCloud('sync');
+      const meta = await remoteMeta();
+      const hasLocal = !!db.settings.name && (db.sales.length + db.products.length + db.clients.length) > 0;
+      if (!meta && prev) { const th = db.settings.theme; db = defaultDB(); db.settings.theme = th; persistLocal(); }   // datos de otra cuenta: no se mezclan
+      if (!meta) cloud.dirty = !!db.settings.name;                         // nube vacía: se sube lo de este celular
+      else if (!hasLocal || prev) cloud.dirty = false;                       // se trae lo de la nube
+      else cloud.dirty = !(await ask({ title: 'Ya tienes información en la nube', emoji: '☁️',
+        msg: `La cuenta tiene guardada la tienda "${meta.shop || 'Mi Tienda'}". ¿Qué hacemos con lo que hay en este celular?`, ok: 'Usar la de la nube', cancel: 'Combinar ambas' }));
+      saveSync(); closeAll(); state.lastKey = ''; render();
+      toast(meta ? 'Recuperando tu información…' : 'Guardando tu información en la nube…', 'cloud');
+    }
+    await syncNow();
+    if (prev !== u.uid && cloud.st === 'ok') { render(); toast('¡Listo! Tu información está en la nube ☁️', 'cloud'); }
+    if (cloud.unsub) cloud.unsub();
+    cloud.unsub = cloud.fb.F.onSnapshot(metaRef(), s => { if (s.exists() && (s.data().rev || 0) > cloud.rev && !s.metadata.hasPendingWrites) syncNow(); }, () => {});
+  } catch (e) { console.warn('nube', e); setCloud('error'); }
+  finally { cloud.linking = false; }
+}
+function onSignedOut() {
+  cloud.user = null; if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
+  if (cloud.uid) setCloud('expired');
+}
+const AUTH_ERR = {
+  'auth/invalid-credential': 'Correo o contraseña incorrectos', 'auth/wrong-password': 'Contraseña incorrecta', 'auth/user-not-found': 'No hay cuenta con ese correo. Toca "Crear cuenta"',
+  'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar"', 'auth/weak-password': 'La contraseña debe tener mínimo 6 caracteres', 'auth/invalid-email': 'El correo no es válido',
+  'auth/missing-password': 'Escribe la contraseña', 'auth/network-request-failed': 'Sin internet. Revisa la conexión', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos',
+  'auth/unauthorized-domain': 'Esta página no está autorizada en Firebase (Dominios autorizados)', 'auth/operation-not-allowed': 'Este método de acceso no está activado en Firebase',
+  'auth/popup-blocked': 'El navegador bloqueó la ventana. Inténtalo de nuevo'
+};
+const authErr = e => { const c = e && e.code; if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return; console.warn(e); toast(AUTH_ERR[c] || 'No se pudo entrar. Inténtalo de nuevo', 'alert'); };
+const G_ICON = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+function cloudCard() {
+  if (!cloud.uid) return `<div class="card"><div class="cloudcard"><div class="ci">${icon('cloud', 24)}</div><div class="grow"><b>Guarda tu tienda en la nube</b><div class="cstat">Ahora todo está solo en este celular. Con la nube, si se daña o lo cambias, entras con tu correo y recuperas todo.</div></div></div>
+    <button class="btn" data-act="cloudSheet" style="margin-top:12px">${icon('cloud')} Activar copia en la nube</button></div>`;
+  return `<div class="card"><div class="cloudcard"><div class="ci">${icon('cloud', 24)}</div><div class="grow"><b>Copia en la nube activada</b><div class="cstat">${esc(cloud.email)}</div></div></div>
+    <div class="nstat" id="cloudSt">${cloudStatusText()}</div>
+    <div class="btns two"><button class="btn sec" data-act="cloudSync">${icon('cloud')} Guardar ahora</button><button class="btn ghost" data-act="cloudOut">Cerrar sesión</button></div></div>`;
+}
+function cloudSheet() {
+  if (cloud.uid && cloud.st !== 'expired') {
+    openSheet(sheetHead('Copia en la nube', esc(cloud.email)) + `<div class="nstat" id="cloudSt">${cloudStatusText()}</div>
+      <p class="cap">Cada venta, abono, gasto o cambio se guarda solo en la nube. Si cambias de celular, abre la app y entra con <b>${esc(cloud.email)}</b>.</p>
+      <div class="btns"><button class="btn sec" data-act="cloudSync">${icon('cloud')} Guardar ahora</button><button class="btn ghost" data-act="cloudOut">Cerrar sesión en este celular</button></div>`);
+    return;
+  }
+  openSheet(sheetHead(cloud.uid ? 'Vuelve a entrar' : 'Guarda tu tienda en la nube', 'Para no perder nada si el celular se daña o lo cambias') + `
+    <button class="gbtn" data-act="gLogin">${G_ICON} Continuar con Google</button>
+    <div class="orline">o con tu correo</div>
+    <form data-form="login" id="loginForm">
+      <div class="field"><label class="l">Correo</label><input name="email" type="email" inputmode="email" autocomplete="email" required placeholder="tucorreo@ejemplo.com" value="${esc(cloud.email || '')}"></div>
+      <div class="field"><label class="l">Contraseña</label><input name="pass" type="password" autocomplete="current-password" required minlength="6" placeholder="Mínimo 6 caracteres"></div>
+      <div class="btns two"><button class="btn" type="submit">Entrar</button><button class="btn sec" type="button" data-act="cloudSignup">Crear cuenta</button></div>
+    </form>
+    <button class="linkbtn" data-act="cloudForgot">¿Olvidaste tu contraseña?</button>
+    <div class="hint">🔒 Solo tú puedes ver tu información. Si ya usabas la app en este celular, lo que tienes se sube a tu cuenta.</div>`);
+}
+const loginVals = () => { const f = $('#loginForm'); return f ? { email: f.email.value.trim(), pass: f.pass.value } : {}; };
+Object.assign(A, {
+  cloudSheet: () => cloudSheet(),
+  gLogin: async () => {
+    try { const { Au, auth } = await fbLoad(); const pr = new Au.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
+      await Au.signInWithPopup(auth, pr);
+    } catch (e) { if (e && e.code === 'auth/popup-blocked') { try { localStorage.setItem('mitienda_fb_pending', '1'); const { Au, auth } = cloud.fb; await Au.signInWithRedirect(auth, new Au.GoogleAuthProvider()); } catch (x) { authErr(x); } } else authErr(e); }
+  },
+  cloudSignup: async () => {
+    const { email, pass } = loginVals(); if (!email || !pass) return toast('Escribe tu correo y una contraseña', 'alert'); if (pass.length < 6) return toast('La contraseña debe tener mínimo 6 caracteres', 'alert');
+    try { const { Au, auth } = await fbLoad(); await Au.createUserWithEmailAndPassword(auth, email, pass); } catch (e) { authErr(e); }
+  },
+  cloudForgot: async () => {
+    const { email } = loginVals(); if (!email) return toast('Escribe tu correo arriba y vuelve a tocar aquí', 'alert');
+    try { const { Au, auth } = await fbLoad(); await Au.sendPasswordResetEmail(auth, email); toast('Te enviamos un correo para cambiar la contraseña', 'check'); } catch (e) { authErr(e); }
+  },
+  cloudSync: async () => { if (!cloud.user) return cloudSheet(); cloud.dirty = cloud.dirty || !cloud.at; await syncNow(); toast(cloud.st === 'ok' ? 'Todo guardado en la nube' : cloudStatusText().replace(/^\S+\s/, ''), cloud.st === 'ok' ? 'cloud' : 'alert'); },
+  cloudOut: async () => {
+    if (!await ask({ title: '¿Cerrar sesión en este celular?', msg: 'Tu información queda guardada en la nube y se quita de este celular. Para verla otra vez, entra con la misma cuenta.', ok: 'Cerrar sesión', emoji: '☁️' })) return;
+    if (cloud.dirty) { await syncNow(); if (cloud.dirty) return toast('Hay cambios sin subir. Conéctate a internet e inténtalo de nuevo', 'alert'); }
+    try { await cloud.fb?.Au.signOut(cloud.fb.auth); } catch (e) {}
+    if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
+    Object.assign(cloud, { uid: '', email: '', rev: 0, dirty: false, hashes: {}, at: 0, user: null, st: 'off' }); saveSync();
+    const th = db.settings.theme; db = defaultDB(); db.settings.theme = th; persistLocal();
+    state.cart = []; state.co = null; state.po = null; state.tab = 'home'; state.sub = ''; closeAll(); state.lastKey = ''; render(); toast('Sesión cerrada', 'check');
+  }
+});
+FORMS.login = async o => { try { const { Au, auth } = await fbLoad(); await Au.signInWithEmailAndPassword(auth, o.email.trim(), o.pass); } catch (e) { authErr(e); } };
+addEventListener('online', () => { if (cloud.user) syncNow(); else if (cloud.uid && !cloud.fb) fbLoad().catch(() => {}); });
+addEventListener('offline', () => cloud.uid && setCloud('offline'));
+document.addEventListener('visibilitychange', () => { if (!cloud.user) return; if (document.hidden) { if (cloud.dirty) { clearTimeout(cloudTouch.t); syncNow(); } } else syncNow(); });
+if (cloud.uid || localStorage.getItem('mitienda_fb_pending')) { localStorage.removeItem('mitienda_fb_pending'); fbLoad().catch(() => setCloud(navigator.onLine ? 'error' : 'offline')); }
 
 /* ---------- Inicio ---------- */
 applyTheme();
