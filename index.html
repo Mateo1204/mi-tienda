@@ -631,6 +631,7 @@ function alerts() {
   return out.sort((a, b) => a.k - b.k);
 }
 function createSale({ items, clientId = null, type = 'contado', discount = 0, paid = 0, method = 'Efectivo', cuotas = 1, freq = 0, first, date, opening = false, note = '' }) {
+  discount = typeof discount === 'number' ? discount : num(discount); paid = typeof paid === 'number' ? paid : num(paid);
   const subtotal = sum(items, i => i.qty * i.price), total = Math.max(0, subtotal - discount);
   let num;
   if (opening) { db.seq.S++; num = 'SA-' + pad4(db.seq.S); } else { db.seq.F++; num = 'F-' + pad4(db.seq.F); }
@@ -1271,7 +1272,7 @@ SUB.ajustes = () => {
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
     <div class="btns">${cloud.demo ? '<button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button>' : ''}<button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:12px">Modi Prim · versión 2.4</p>`;
+  <p class="muted" style="text-align:center;font-size:12px">Modi Prim · versión 2.4.1</p>`;
 };
 
 /* ----- Onboarding ----- */
@@ -1768,7 +1769,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.hasAttribute('data-co') && state.co) { state.co[t.name] = t.value; updCo(); }
+  if (t.hasAttribute('data-co') && state.co) { state.co[t.name] = ['discount', 'initial'].includes(t.name) ? num(t.value) : t.value; updCo(); }
   if (t.dataset.nt) {
     const k = t.dataset.nt, N = db.settings.notif;
     if (k === 'on' && t.checked) {
