@@ -181,6 +181,7 @@ input.big{font-size:26px;font-weight:800;padding:16px;letter-spacing:-.02em}
 .searchrow .search{flex:1;margin:0}
 .seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#efecf4;border-radius:16px;padding:4px;margin-bottom:12px;gap:4px}
 .seg button{border:0;background:none;padding:11px 6px;border-radius:12px;font-weight:800;font-size:13.5px;color:var(--muted);transition:background-color .25s,color .25s}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(22,18,31,.1)}
 .hint{font-size:12.5px;color:var(--muted);background:#f7f5fa;border-radius:14px;padding:10px 12px;margin-bottom:12px}
 .pickfield{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:18px;background:#fff;text-align:left;margin-bottom:12px;transition:border-color .2s}
@@ -390,6 +391,14 @@ html.lite .card,html.lite .kpi,html.lite .quick button,html.lite .pcard{box-shad
 .demobar button{margin-left:auto;border:0;border-radius:12px;padding:7px 11px;background:#fde68a;color:#1c1917;font-weight:800;font-size:12px;flex:none}
 body.isdemo .top{top:0}
 .onb .acct{margin-top:10px;background:none;border:0;color:#fff;font-weight:800;font-size:14.5px;padding:12px;opacity:.95;text-decoration:underline;text-underline-offset:3px}
+/* Plan separe */
+.sepcard{border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px;background:#fff;cursor:pointer}
+.sepcard .sh1{display:flex;gap:10px;align-items:center}
+.sepcard .prog{margin-top:10px}
+.sepcard.ready{border-color:#10b981;background:#f2fbf7}
+.sepcard.late{border-color:#fecaca}
+.adminbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:#0c4a6e;color:#e0f2fe;font-size:12.5px;font-weight:700}
+.adminbar button{margin-left:auto;border:0;border-radius:12px;padding:7px 11px;background:#e0f2fe;color:#0c4a6e;font-weight:800;font-size:12px;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -543,7 +552,7 @@ function migrate(d) {
 function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return migrate(d); } catch (e) {} return defaultDB(); }
 let db = load();
 const persistLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('No se pudo guardar en este dispositivo', 'alert'); } };
-const save = () => { persistLocal(); clearTimeout(save.t); save.t = setTimeout(syncNotifCache, 800); if (typeof cloudTouch === 'function') cloudTouch(); };
+const save = () => { if (cloud.view) { toast('Modo revisión: los cambios no se guardan', 'alert'); db = JSON.parse(cloud.view.snap); return; } persistLocal(); clearTimeout(save.t); save.t = setTimeout(syncNotifCache, 800); if (typeof cloudTouch === 'function') cloudTouch(); };
 const prod = id => db.products.find(p => p.id === id);
 const client = id => db.clients.find(c => c.id === id);
 const state = { tab:'home', sub:'', period:'mes', cat:'', cart:[], co:null, op:null, po:null, invTab:'prod', cf:'deuda', rp:'mes', ft:'ventas', gp:'mes', lastKey:'', indX:null, indW:0 };
@@ -583,8 +592,17 @@ function prevRange(p) {
 }
 const inR = (iso, [a, b]) => { const x = dayOf(iso); return x >= a && x <= b; };
 
+/* Plan separe: la venta cuenta cuando se entrega; el dinero cuenta cuando se recibe */
+const isSold = s => !s.void && !s.opening && (s.type !== 'separe' || !!s.delivered);
+const sDate = s => s.type === 'separe' ? (s.delivered || s.date) : s.date;
+function sepInfo(s) {
+  const pays = db.payments.filter(p => p.sid === s.id && !p.void).sort(byDate);
+  const paidTot = (s.paid || 0) + sum(pays, p => p.amount), pend = Math.max(0, s.total - paidTot), t = today();
+  return { pays, paidTot, pend, pct: s.total ? Math.round(paidTot / s.total * 100) : 100, ready: pend === 0 && !s.delivered, late: !s.delivered && pend > 0 && s.deadline && s.deadline < t };
+}
+const separes = cid => db.sales.filter(x => x.type === 'separe' && !x.void && !x.delivered && (!cid || x.clientId === cid)).sort(byDate);
 function stats(r) {
-  const sales = db.sales.filter(s => !s.void && !s.opening && inR(s.date, r));
+  const sales = db.sales.filter(s => isSold(s) && inR(sDate(s), r));
   const ventas = sum(sales, s => s.total), costo = sum(sales, s => sum(s.items, i => i.qty * i.cost));
   const gastos = sum(db.expenses.filter(e => inR(e.date, r)), e => e.amount);
   const compras = sum(db.purchases.filter(p => p.kind !== 'inicial' && inR(p.date, r)), p => p.total);
@@ -592,8 +610,9 @@ function stats(r) {
   const credit = sales.filter(s => s.type === 'credito');
   const iniciales = sum(credit, s => s.paid || 0), fiado = sum(credit, s => s.total - (s.paid || 0));
   const abonos = sum(db.payments.filter(p => !p.void && inR(p.date, r)), p => p.amount);
+  const sepIni = sum(db.sales.filter(s => s.type === 'separe' && !s.refunded && inR(s.date, r)), s => s.paid || 0);
   return { sales, n: sales.length, ventas, costo, bruta: ventas - costo, gastos, neta: ventas - costo - gastos, compras,
-    contado, iniciales, fiado, abonos, recibido: contado + iniciales + abonos, unidades: sum(sales, s => sum(s.items, i => i.qty)) };
+    contado, iniciales, fiado, abonos, sepIni, recibido: contado + iniciales + abonos + sepIni, unidades: sum(sales, s => sum(s.items, i => i.qty)) };
 }
 function buildPlan(amount, n, freq, first) {
   n = Math.max(1, n | 0); if (amount <= 0) return [];
@@ -603,7 +622,7 @@ function buildPlan(amount, n, freq, first) {
 function ledger(cid) {
   const t = today();
   const sales = db.sales.filter(s => s.clientId === cid && !s.void && s.type === 'credito').sort(byDate);
-  const pays = db.payments.filter(p => p.clientId === cid && !p.void).sort(byDate);
+  const pays = db.payments.filter(p => p.clientId === cid && !p.void && !p.sid).sort(byDate);
   const paidTotal = sum(pays, p => p.amount); let pool = paidTotal;
   const rows = sales.map(s => { const inst = (s.plan || []).map(q => { const u = Math.min(q.amount, pool); pool -= u; return { ...q, paid: u, pend: q.amount - u, of: s.plan.length, s }; }); return { s, inst, pend: sum(inst, q => q.pend) }; });
   const credit = sum(sales, s => s.total), initial = sum(sales, s => s.paid || 0), debt = Math.max(0, credit - initial - paidTotal);
@@ -642,10 +661,16 @@ function createSale({ items, clientId = null, type = 'contado', discount = 0, pa
     s.plan = buildPlan(total - s.paid, s.cuotas, s.freq, first || addDays(today(), 15));
     s.due = s.plan.length ? s.plan[s.plan.length - 1].due : dayOf(s.date);
   }
+  if (type === 'separe') { s.deadline = first || addDays(today(), 30); s.delivered = null; }
   items.forEach(i => { const p = i.pid && prod(i.pid); if (p) p.stock = Math.max(0, p.stock - i.qty); });
   db.sales.push(s);
-  if (clientId) s.debtAfter = ledger(clientId).debt;
+  if (clientId && type !== 'separe') s.debtAfter = ledger(clientId).debt;
   return s;
+}
+function createSepPayment({ sid, amount, method = 'Efectivo', note = '', date }) {
+  const s = db.sales.find(x => x.id === sid), prev = sepInfo(s).pend; db.seq.R++;
+  const p = { id: uid(), num: 'R-' + pad4(db.seq.R), date: date || new Date().toISOString(), clientId: s.clientId, amount, method, note, sid, prevDebt: prev };
+  db.payments.push(p); const I = sepInfo(s); Object.assign(p, { newDebt: I.pend, pct: I.pct }); return p;
 }
 function createPayment({ clientId, amount, method = 'Efectivo', note = '', date }) {
   const prev = ledger(clientId).debt; db.seq.R++;
@@ -687,11 +712,18 @@ function saleText(s) {
     t += `\n📒 *Compra a crédito*\nAbono inicial: ${money(s.paid)}\nSaldo a crédito: *${money(s.total - s.paid)}*\n`;
     t += s.plan.length > 1 ? `Plan de pagos (${s.plan.length} cuotas ${freqLabel(s.freq)}):\n${planText(s)}\n` : `Fecha límite de pago: ${fdate(s.due)}\n`;
     if (s.debtAfter != null) t += `Saldo total de tu cuenta: *${money(s.debtAfter)}*\n`;
+  } else if (s.type === 'separe') {
+    const I = sepInfo(s);
+    t += `\n🏷️ *Plan separe*\nAbono para separar: ${money(s.paid)}\nTotal abonado: ${money(I.paidTot)}\n`;
+    t += s.delivered ? `✅ *Prenda entregada* el ${fdate(s.delivered)}\n` : I.pend > 0 ? `Falta por pagar: *${money(I.pend)}*\nFecha límite: ${fdate(s.deadline)}\n🔒 La prenda se entrega al completar el pago.\n` : `🎉 *¡Separe pagado!* Ya puedes recoger tu prenda.\n`;
   } else t += `✅ Pagado (${s.method})\n`;
   return t + `\n${S.thanks}`;
 }
 function payText(p) {
   const c = client(p.clientId), S = db.settings;
+  if (p.sid) { const s = db.sales.find(x => x.id === p.sid);
+    return `*${S.name}*\n✅ *Recibo de abono ${p.num}*\n🏷️ Separe ${s.num}\n📅 ${fdate(p.date)} · ${ftime(p.date)}\n\n¡Gracias, ${firstName(c?.name)}! Recibimos tu abono 💗\n\nFaltaba: ${money(p.prevDebt)}\nAbono: *${money(p.amount)}* (${p.method})\n`
+      + (p.newDebt > 0 ? `Falta por pagar: *${money(p.newDebt)}*\n🔒 Tu prenda está apartada hasta ${fdate(s.deadline)}. Se entrega al completar el pago.` : `🎉 *¡Separe pagado!* Ya puedes recoger tu prenda.`); }
   let t = `*${S.name}*\n✅ *Recibo de abono ${p.num}*\n📅 ${fdate(p.date)} · ${ftime(p.date)}\n\n¡Gracias, ${firstName(c?.name)}! Recibimos tu abono 💜\n\n`;
   t += `Deuda anterior: ${money(p.prevDebt)}\nAbono recibido: *${money(p.amount)}* (${p.method})\n`;
   t += p.newDebt > 0 ? `Saldo pendiente: *${money(p.newDebt)}*\n` : `🎉 *¡Cuenta saldada!* Saldo: $0\n`;
@@ -729,7 +761,7 @@ function render() {
   const key = [state.tab, state.sub, state.period, state.rp, state.gp, state.invTab, state.cf, state.ft, state.cat].join('|');
   const anim = key !== state.lastKey; state.lastKey = key;
   const al = alerts();
-  app.innerHTML = `${cloud.demo ? `<div class="demobar">👀 Modo demostración · datos de ejemplo<button data-act="demoExit">Salir</button></div>` : ''}
+  app.innerHTML = `${cloud.view ? `<div class="adminbar">🔍 Revisión · ${esc(cloud.view.shop)} (solo lectura)<button data-act="adminExit">Salir</button></div>` : ''}${cloud.demo ? `<div class="demobar">👀 Modo demostración · datos de ejemplo<button data-act="demoExit">Salir</button></div>` : ''}
   <header class="top">
     <button class="logo" data-act="sub" data-v="ajustes" aria-label="Mi negocio">${logoSVG(false)}</button>
     <div class="grow"><h1>${esc(db.settings.name)}</h1><small>${TITLES[state.tab]}</small></div>
@@ -810,7 +842,7 @@ V.home = () => {
   </div>
   ${al.length ? `<div class="card"><div class="ct"><span>🔔 Cobros pendientes</span><button class="link" data-act="notifs">Ver todos (${al.length})</button></div>
     <div class="list">${al.slice(0, 3).map(alertRow).join('')}</div></div>` : ''}
-  <div class="card"><div class="ct">Ventas de los últimos 7 días</div><p class="cap">Total ${money(sum(db.sales.filter(s => !s.void && !s.opening && inR(s.date, range('semana'))), s => s.total))}</p>${chart7()}</div>
+  <div class="card"><div class="ct">Ventas de los últimos 7 días</div><p class="cap">Total ${money(sum(db.sales.filter(s => isSold(s) && inR(sDate(s), range('semana'))), s => s.total))}</p>${chart7()}</div>
   <button class="promo" data-act="nav" data-v="rep"><span class="qi">${icon('pie')}</span><div class="grow"><b>Informes y gráficas</b><div class="muted sm">Lo más vendido, ventas por mes, categorías y cartera</div></div>${icon('chev')}</button>
   ${low.length ? `<div class="card"><div class="ct"><span>⚠️ Poco inventario</span><button class="link" data-act="setInv" data-v="prod">Inventario</button></div>
     <div class="list">${low.slice(0, 4).map(lowRow).join('')}</div></div>` : ''}
@@ -821,13 +853,13 @@ const lowRow = p => `<div class="row tap" data-act="newPur" data-id="${p.id}"><d
 const alertRow = a => `<div class="row tap" data-act="client" data-id="${a.c.id}">${avatar(a.c.name)}<div class="grow"><b>${esc(a.c.name)}</b><small><span class="tag ${a.level}">${a.text}</span> · debe ${money(a.L.debt)}</small></div>
   <button class="minibtn" data-act="remind" data-id="${a.c.id}">${icon('wa')}Cobrar</button></div>`;
 const saleRow = s => { const c = client(s.clientId); return `<div class="row tap" data-act="sale" data-id="${s.id}" data-s="${esc(norm(s.num + ' ' + (c?.name || '') + ' ' + s.items.map(i => i.name).join(' ')))}">
-  <div class="avatar" style="background:${s.opening ? '#f0edf4' : s.type === 'credito' ? '#fef3c7' : 'var(--soft)'}">${s.opening ? '📓' : s.type === 'credito' ? '📒' : '🧾'}</div>
+  <div class="avatar" style="background:${s.opening ? '#f0edf4' : s.type === 'credito' ? '#fef3c7' : s.type === 'separe' ? '#e0f2fe' : 'var(--soft)'}">${s.opening ? '📓' : s.type === 'credito' ? '📒' : s.type === 'separe' ? '🏷️' : '🧾'}</div>
   <div class="grow"><b>${esc(c?.name || 'Cliente de mostrador')}</b><small>${s.num} · ${fshort(s.date)}${s.opening ? ' · Saldo anterior' : ' · ' + plural(sum(s.items, i => i.qty), 'prenda', 'prendas')}${s.type === 'credito' && s.plan?.length > 1 ? ` · ${s.plan.length} cuotas` : ''}</small></div>
-  <div><div class="amt">${money(s.total)}</div><div class="right">${s.void ? '<span class="tag bad">Anulada</span>' : s.type === 'credito' ? '<span class="tag warn">Crédito</span>' : '<span class="tag ok">Contado</span>'}</div></div></div>`; };
+  <div><div class="amt">${money(s.total)}</div><div class="right">${s.void ? `<span class="tag bad">${s.type === 'separe' ? 'Cancelado' : 'Anulada'}</span>` : s.type === 'credito' ? '<span class="tag warn">Crédito</span>' : s.type === 'separe' ? (s.delivered ? '<span class="tag ok">Entregado</span>' : sepInfo(s).ready ? '<span class="tag ok">Listo</span>' : '<span class="tag mut">Separado</span>') : '<span class="tag ok">Contado</span>'}</div></div></div>`; };
 
 function chart7() {
   const t = today(), days = [];
-  for (let i = 6; i >= 0; i--) { const d = addDays(t, -i); days.push({ d, v: sum(db.sales.filter(s => !s.void && !s.opening && dayOf(s.date) === d), s => s.total) }); }
+  for (let i = 6; i >= 0; i--) { const d = addDays(t, -i); days.push({ d, v: sum(db.sales.filter(s => isSold(s) && dayOf(sDate(s)) === d), s => s.total) }); }
   const max = Math.max(...days.map(x => x.v), 1), W = 330, H = 150, bw = 30, gap = (W - bw * 7) / 6;
   return `<svg class="chart" viewBox="0 0 ${W} ${H + 24}">
     <defs><linearGradient id="g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--c2)"/><stop offset="1" style="stop-color:var(--c3)"/></linearGradient></defs>
@@ -888,27 +920,30 @@ function freeSheet() {
     <div class="field"><label class="l">¿Cuánto te costó? (opcional, para calcular la ganancia)</label><input class="money" name="cost" inputmode="numeric" placeholder="0"></div>
     <button class="btn" type="submit">${icon('plus')} Agregar al carrito</button></form>`);
 }
-function newCo() { const S = db.settings; return { cid: '', type: 'contado', method: 'Efectivo', discount: 0, initial: 0, cuotas: +S.cuotas || 1, freq: +S.freq || 15, custom: ![7, 15, 30].includes(+S.freq || 15), first: addDays(today(), +S.freq || 15), firstEdited: false }; }
+function newCo() { const S = db.settings; return { deadline: addDays(today(), 30), cid: '', type: 'contado', method: 'Efectivo', discount: 0, initial: 0, cuotas: +S.cuotas || 1, freq: +S.freq || 15, custom: ![7, 15, 30].includes(+S.freq || 15), first: addDays(today(), +S.freq || 15), firstEdited: false }; }
 function openCheckout() { if (!state.co) state.co = newCo(); openSheet(checkoutHTML(), 'co'); updCo(); }
 function refreshCheckout() { const b = sheetOf('co'); if (!state.cart.length) { closeAll(); render(); return; } if (b) { b.firstChild.innerHTML = checkoutHTML(); updCo(); } }
 const clientField = (cid, act, walkin) => { const c = cid && client(cid), L = c && ledger(c.id);
   return `<button type="button" class="pickfield" data-act="${act}">${c ? avatar(c.name, 42) : `<span class="avatar" style="background:var(--soft);color:var(--c2);width:42px;height:42px">${icon('user')}</span>`}<div class="grow"><b>${c ? esc(c.name) : walkin ? 'Cliente de mostrador' : 'Elegir cliente…'}</b><small>${c ? (L.debt > 0 ? 'Debe ' + money(L.debt) : esc(c.phone || 'Sin deudas')) : 'Toca para buscar o crear un cliente'}</small></div>${icon('chev')}</button>`; };
 function checkoutHTML() {
-  const co = state.co, cr = co.type === 'credito';
+  const co = state.co, cr = co.type === 'credito', sp = co.type === 'separe';
   return sheetHead('Cobrar venta', 'Revisa las prendas y elige cómo paga') + `
   <div class="list">${state.cart.map(i => { const l = cartLine(i); return `<div class="row"><div class="avatar" style="background:${l.bg}">${l.emoji}</div><div class="grow"><b>${esc(l.name)}</b><small>${esc(l.desc)} · ${money(l.price)}</small></div>
     <div class="stepper"><button type="button" data-act="cdec" data-k="${i.key}">−</button><span>${i.qty}</span><button type="button" data-act="cinc" data-k="${i.key}">+</button></div></div>`; }).join('')}</div>
   <form id="coForm" data-form="checkout" style="margin-top:12px">
     <label class="l">¿Cómo paga?</label>
-    <div class="seg"><button type="button" class="${!cr ? 'on' : ''}" data-act="cotype" data-v="contado">💵 De contado</button><button type="button" class="${cr ? 'on' : ''}" data-act="cotype" data-v="credito">📒 A crédito (fiado)</button></div>
-    <label class="l">Cliente ${cr ? '<span class="bad">(obligatorio para fiar)</span>' : '(opcional)'}</label>
-    ${clientField(co.cid, 'coClient', !cr)}
+    <div class="seg three"><button type="button" class="${co.type === 'contado' ? 'on' : ''}" data-act="cotype" data-v="contado">💵 Contado</button><button type="button" class="${cr ? 'on' : ''}" data-act="cotype" data-v="credito">📒 Fiado</button><button type="button" class="${sp ? 'on' : ''}" data-act="cotype" data-v="separe">🏷️ Separe</button></div>
+    ${sp ? '<div class="hint" style="margin:0 0 12px">🏷️ <b>Plan separe:</b> la prenda queda apartada (sale del inventario disponible) y <b>solo se entrega cuando pague el total</b>.</div>' : ''}
+    <label class="l">Cliente ${cr ? '<span class="bad">(obligatorio para fiar)</span>' : sp ? '<span class="bad">(obligatorio para separar)</span>' : '(opcional)'}</label>
+    ${clientField(co.cid, 'coClient', co.type === 'contado')}
     <div class="grid2"><div class="field"><label class="l">Descuento $</label><input class="money" name="discount" data-co inputmode="numeric" value="${fmtIn(co.discount)}" placeholder="0"></div>
-      <div class="field"><label class="l">${cr ? 'Medio del abono' : 'Medio de pago'}</label><select name="method" data-co>${METHODS.map(m => `<option ${co.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>
+      <div class="field"><label class="l">${cr || sp ? 'Medio del abono' : 'Medio de pago'}</label><select name="method" data-co>${METHODS.map(m => `<option ${co.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>
     ${cr ? `<div class="field"><label class="l">Abono inicial $ (lo que paga hoy)</label><input class="money" name="initial" data-co inputmode="numeric" value="${fmtIn(co.initial)}" placeholder="0"></div>${planEditor(co, 'co')}` : ''}
+    ${sp ? `<div class="grid2"><div class="field"><label class="l">Abono para separar $</label><input class="money" name="initial" data-co inputmode="numeric" value="${fmtIn(co.initial)}" placeholder="0"></div>
+      <div class="field"><label class="l">Fecha límite para pagar</label><input type="date" name="deadline" data-co value="${co.deadline}"></div></div>` : ''}
     <div class="totbox"><div><span class="muted">Subtotal</span><b id="coSub"></b></div><div><span class="muted">Descuento</span><b id="coDis" class="ok"></b></div>
-      <div class="big"><span>Total</span><b id="coTot"></b></div>${cr ? `<div><span class="muted">Queda debiendo</span><b id="coDebt" class="bad"></b></div>` : ''}</div>
-    <button class="btn" type="submit">${icon('receipt')} Facturar <span id="coBtn"></span></button>
+      <div class="big"><span>Total</span><b id="coTot"></b></div>${cr || sp ? `<div><span class="muted">${sp ? 'Falta para entregar' : 'Queda debiendo'}</span><b id="coDebt" class="bad"></b></div>` : ''}</div>
+    <button class="btn" type="submit">${icon('receipt')} ${sp ? 'Separar' : 'Facturar'} <span id="coBtn"></span></button>
   </form>`;
 }
 const coRest = () => { const co = state.co, tot = Math.max(0, cartSub() - co.discount); return tot - Math.min(co.initial, tot); };
@@ -1051,6 +1086,8 @@ V.cart = () => {
   <div class="hero" style="background:linear-gradient(140deg,#431407,#c2410c 60%,#f59e0b)"><span class="orb a" style="background:rgba(253,224,71,.5)"></span><div class="hl">Total por cobrar</div><div class="hv">${cnt(C.total)}</div>
     <div class="hstats"><div><span>Clientes</span><b>${C.n}</b></div><div><span>Vencido</span><b>${cnt(C.vencido)}</b></div><div><span>Esta semana</span><b>${cnt(C.pronto)}</b></div></div></div>
   <div class="btns two" style="margin-bottom:12px"><button class="btn sec" data-act="newClient">${icon('userplus')} Nuevo cliente</button><button class="btn sec" data-act="opening">${icon('book')} Deuda anterior</button></div>
+  ${(() => { const sp = separes(); if (!sp.length) return ''; const pend = sum(sp, x => sepInfo(x).pend), rd = sp.filter(x => sepInfo(x).ready).length;
+    return `<div class="card"><div class="ct"><span>🏷️ Planes separe</span><span class="muted sm">${money(pend)} por recibir</span></div>${rd ? `<p class="cap ok">✓ ${plural(rd, 'separe listo', 'separes listos')} para entregar</p>` : ''}${sp.map(sepCard).join('')}</div>`; })()}
   <div class="search">${icon('search')}<input type="search" placeholder="Buscar cliente por nombre o celular…" data-filter=".crow"></div>
   <div class="chips">${Object.entries(F).map(([k, l]) => `<button class="chip ${state.cf === k ? 'on' : ''}" data-act="setk" data-k="cf" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="card list">${list.length ? list.map(({ c, L }) => `<div class="row tap crow" data-act="client" data-id="${c.id}" data-s="${esc(norm(c.name + ' ' + c.phone))}">${avatar(c.name)}
@@ -1076,10 +1113,11 @@ function clientSheet(id) {
   <div class="btns two" style="margin-bottom:16px"><button class="btn sec" data-act="sellTo" data-id="${id}">${icon('bag')} Nueva venta</button><button class="btn ghost" data-act="opening" data-id="${id}">${icon('book')} Deuda anterior</button></div>
   ${L.open.length ? `<div class="ct" style="margin-bottom:10px">📅 Plan de pagos</div>${L.open.map(r => `<div class="planbox"><div class="pb-h" data-act="sale" data-id="${r.s.id}"><b>${r.s.opening ? 'Saldo anterior' : r.s.num} · ${fshort(r.s.date)}</b><span class="muted">${money(r.pend)} pendiente ${icon('chev', 14)}</span></div>
     ${r.inst.map(q => `<div class="pq ${q.pend <= 0 ? 'paid' : q.due < t ? 'late' : ''}"><span class="pn">${q.n}ª</span><span class="grow">${cap(fdateW(q.due))}${q.pend > 0 && q.paid > 0 ? ` <span class="muted sm">· abonó ${money(q.paid)}</span>` : ''}${q.pend > 0 && q.due < t ? ' <span class="tag bad">Vencida</span>' : ''}</span><b>${q.pend <= 0 ? '✓ Pagada' : money(q.pend)}</b></div>`).join('')}</div>`).join('')}` : ''}
+  ${separes(id).length ? `<div class="ct" style="margin:14px 0 10px">🏷️ Prendas separadas</div>${separes(id).map(sepCard).join('')}` : ''}
   <div class="ct" style="margin:14px 0 4px">Historial</div>
   <div class="list tl">${hist.length ? hist.map(h => h.k === 's'
-    ? `<div class="row tap" style="--dot:#a78bfa" data-act="sale" data-id="${h.x.id}"><div class="grow"><b>${h.x.opening ? '📓 Saldo anterior' : '🧾 Compra ' + h.x.num} ${h.x.void ? '<span class="tag bad">Anulada</span>' : ''}</b><small>${fdate(h.d)} · ${h.x.type === 'credito' ? (h.x.plan?.length > 1 ? h.x.plan.length + ' cuotas ' + freqLabel(h.x.freq) : 'A crédito') : 'Contado'}</small></div><div class="amt">${money(h.x.total)}</div></div>`
-    : `<div class="row tap" style="--dot:#34d399" data-act="payr" data-id="${h.x.id}"><div class="grow"><b>💚 Abono ${h.x.num} ${h.x.void ? '<span class="tag bad">Anulado</span>' : ''}</b><small>${fdate(h.d)} · ${esc(h.x.method)}</small></div><div class="amt ok">+${money(h.x.amount)}</div></div>`).join('')
+    ? `<div class="row tap" style="--dot:#a78bfa" data-act="sale" data-id="${h.x.id}"><div class="grow"><b>${h.x.opening ? '📓 Saldo anterior' : '🧾 Compra ' + h.x.num} ${h.x.void ? '<span class="tag bad">Anulada</span>' : ''}</b><small>${fdate(h.d)} · ${h.x.type === 'credito' ? (h.x.plan?.length > 1 ? h.x.plan.length + ' cuotas ' + freqLabel(h.x.freq) : 'A crédito') : h.x.type === 'separe' ? (h.x.delivered ? 'Separe entregado' : 'Plan separe') : 'Contado'}</small></div><div class="amt">${money(h.x.total)}</div></div>`
+    : `<div class="row tap" style="--dot:#34d399" data-act="payr" data-id="${h.x.id}"><div class="grow"><b>💚 Abono ${h.x.num}${h.x.sid ? ' · separe' : ''} ${h.x.void ? '<span class="tag bad">Anulado</span>' : ''}</b><small>${fdate(h.d)} · ${esc(h.x.method)}</small></div><div class="amt ok">+${money(h.x.amount)}</div></div>`).join('')
     : '<div class="empty">Sin movimientos todavía</div>'}</div>
   ${c.phone ? `<a class="btn ghost" href="tel:${esc(c.phone)}" style="margin-top:12px">${icon('phone')} Llamar a ${esc(firstName(c.name))}</a>` : ''}`, 'cl');
 }
@@ -1094,11 +1132,39 @@ function clientForm(id, opts = {}) {
     <div class="btns"><button class="btn" type="submit">${icon('check')} Guardar cliente</button>${id ? `<button type="button" class="btn danger" data-act="delClient" data-id="${id}">${icon('trash')} Eliminar cliente</button>` : ''}</div></form>`);
 }
 function payPicker() {
-  const list = cartera().list;
-  if (!list.length) { toast('Ningún cliente tiene deudas 🎉', 'check'); return; }
+  const list = cartera().list, ids = new Set(list.map(x => x.c.id));
+  separes().filter(x => x.clientId && !ids.has(x.clientId)).forEach(x => { ids.add(x.clientId); const c = client(x.clientId); if (c) list.push({ c, L: ledger(c.id) }); });
+  if (!list.length) { toast('Ningún cliente tiene deudas ni separes 🎉', 'check'); return; }
   picker({ title: '¿Quién va a abonar?', sub: 'Busca el cliente', ph: 'Buscar por nombre…',
     rows: list.map(({ c, L }) => ({ id: c.id, av: avatar(c.name), t: esc(c.name), sub: L.status === 'bad' ? '<span class="bad">Cuota vencida</span>' : L.next ? `Próxima cuota ${fshort(L.next.due)}` : '', s: c.name + ' ' + c.phone, right: `<span class="amt ${L.status === 'bad' ? 'bad' : 'warn'}">${money(L.debt)}</span>` })),
     onPick: id => paymentSheet(id) });
+}
+function sepPaySheet(sid) {
+  const s = db.sales.find(x => x.id === sid), c = client(s.clientId), I = sepInfo(s);
+  if (I.pend <= 0) return toast('Este separe ya está pagado. Puedes entregar la prenda', 'check');
+  state.payDebt = I.pend;
+  openSheet(sheetHead('Abono al separe ' + s.num, esc(c?.name || ''), avatar(c?.name || '?')) + `
+  <form data-form="sepPay" id="payForm"><input type="hidden" name="sid" value="${sid}">
+    <div class="totbox"><div><span class="muted">Valor de las prendas</span><b>${money(s.total)}</b></div><div><span class="muted">Ya abonó</span><b class="ok">${money(I.paidTot)}</b></div><div><span class="muted">Falta para entregar</span><b class="bad">${money(I.pend)}</b></div></div>
+    <div class="field"><label class="l">¿Cuánto abona? $</label><input class="money big" name="amount" inputmode="numeric" required placeholder="0"></div>
+    <div class="chips wrap"><button type="button" class="chip" data-act="payfill" data-v="${I.pend}">Todo · ${money(I.pend)}</button></div>
+    <div class="grid2"><div class="field"><label class="l">Medio de pago</label><select name="method">${METHODS.map(m => `<option>${m}</option>`).join('')}</select></div><div class="field"><label class="l">Nota (opcional)</label><input name="note" placeholder="Ej: abono semana"></div></div>
+    <div class="totbox"><div class="big"><span>Nuevo saldo</span><b id="payNew">${money(I.pend)}</b></div></div>
+    <button class="btn okb" type="submit">${icon('check')} Guardar y generar recibo</button></form>`);
+}
+function sepCard(s) {
+  const c = client(s.clientId), I = sepInfo(s);
+  return `<div class="sepcard ${I.ready ? 'ready' : I.late ? 'late' : ''}" data-act="sale" data-id="${s.id}"><div class="sh1">${avatar(c?.name || '?', 40)}<div class="grow"><b>${esc(c?.name || 'Cliente')}</b><small class="muted" style="display:block;font-size:12.5px">${s.num} · ${esc(s.items.map(i => i.name).join(', '))}</small></div>
+    <div class="right"><div class="amt ${I.ready ? 'ok' : 'warn'}">${I.ready ? '✓ Pagado' : money(I.pend)}</div><small class="muted" style="font-size:11.5px">${I.ready ? 'Listo para entregar' : I.late ? '<span class="bad">Venció el plazo</span>' : 'Falta · hasta ' + fshort(s.deadline)}</small></div></div>
+    <div class="prog"><i style="width:${I.pct}%"></i></div></div>`;
+}
+function payChooser(cid) {
+  const c = client(cid), L = ledger(cid), sp = separes(cid).filter(x => sepInfo(x).pend > 0);
+  if (!sp.length) return paymentSheet(cid);
+  if (L.debt <= 0 && sp.length === 1) return sepPaySheet(sp[0].id);
+  openSheet(sheetHead('¿A qué va el abono?', esc(c.name), avatar(c.name)) + `<div class="list">
+    ${L.debt > 0 ? `<div class="row tap" data-act="payFiado" data-id="${cid}"><div class="avatar" style="background:#fef3c7">📒</div><div class="grow"><b>Fiado / cuenta</b><small>Cuotas y compras a crédito</small></div><div class="amt warn">${money(L.debt)}</div></div>` : ''}
+    ${sp.map(x => `<div class="row tap" data-act="sepPay" data-id="${x.id}"><div class="avatar" style="background:#e0f2fe">🏷️</div><div class="grow"><b>Separe ${x.num}</b><small>${esc(x.items.map(i => i.name).join(', '))}</small></div><div class="amt warn">${money(sepInfo(x).pend)}</div></div>`).join('')}</div>`);
 }
 function paymentSheet(cid) {
   const c = client(cid), L = ledger(cid);
@@ -1219,6 +1285,7 @@ V.more = () => {
     ${item('goPur', '', 'Compras de mercancía', 'Órdenes de compra e inventario inicial', 'truck', '#e0f2fe', '#0369a1')}
     ${item('sub', 'facturas', 'Facturas y recibos', 'Historial para reenviar por WhatsApp', 'receipt', '#fef3c7', '#b45309')}
     ${item('opening', '', 'Pasar fiados del cuaderno', 'Registra deudas anteriores con cuotas', 'book', '#dcfce7', '#15803d')}
+    ${cloud.admin ? item('adminPanel', '', 'Panel de administrador', 'Revisa las tiendas en solo lectura', 'cloud', '#e0f2fe', '#0369a1') : ''}
     ${item('sub', 'ajustes', 'Mi negocio, colores y respaldo', 'Datos de la tienda, color de marca, copia de seguridad', 'cog', '#f0edf4', '#716b85')}
   </div>
   ${cloud.uid ? `<div class="hint">☁️ Tu información se guarda sola en la nube con <b>${esc(cloud.email || 'tu cuenta')}</b>. Si cambias de celular, entra con la misma cuenta.</div>`
@@ -1272,7 +1339,7 @@ SUB.ajustes = () => {
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
     <div class="btns">${cloud.demo ? '<button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button>' : ''}<button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:12px">Modi Prim · versión 2.4.1</p>`;
+  <p class="muted" style="text-align:center;font-size:12px">Modi Prim · versión 2.5</p>`;
 };
 
 /* ----- Onboarding ----- */
@@ -1284,6 +1351,7 @@ function onboarding() {
     <div class="grid2"><div class="field"><label class="l">Tu nombre</label><input name="owner" placeholder="Valentina"></div><div class="field"><label class="l">Celular</label><input name="phone" inputmode="tel" placeholder="300 123 4567"></div></div>
     <label class="l">Color de tu marca</label>${themePicker()}
     <button class="btn" type="submit" style="margin-top:12px">Comenzar ${icon('chev')}</button></form>
+  ${cloud.admin ? '<button class="btn ghost" data-act="adminPanel" style="margin-top:12px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)">🔍 Panel de administrador</button>' : ''}
   <p style="font-size:12.5px;opacity:.8;margin-top:12px;text-align:center">☁️ Conectada como ${esc(cloud.email)} · <button class="acct" style="margin:0;padding:0;font-size:12.5px" data-act="cloudOut">Cambiar cuenta</button></p></div>`;
 }
 
@@ -1403,7 +1471,7 @@ async function buildReceipt(kind, id) {
   T(fit(S.name, W - P * 2 - 140, 46, 800), P + 136, 108, 46, 800, '#fff');
   T(fit([S.phone && '☎ ' + S.phone, S.nit && 'NIT ' + S.nit].filter(Boolean).join('   ·   ') || (S.owner || ''), W - P * 2 - 140, 26, 500), P + 136, 152, 26, 500, 'rgba(255,255,255,.88)');
   const po = kind === 'po' ? db.purchases.find(x => x.id === id) : null, sl = kind === 'sale' ? db.sales.find(x => x.id === id) : null;
-  const pill = { sale: sl && sl.opening ? 'SALDO ANTERIOR' : 'FACTURA DE VENTA', pay: 'RECIBO DE ABONO', state: 'ESTADO DE CUENTA', po: po && po.kind === 'inicial' ? 'INVENTARIO INICIAL' : 'ORDEN DE COMPRA' }[kind];
+  const pill = { sale: sl && sl.opening ? 'SALDO ANTERIOR' : sl && sl.type === 'separe' ? (sl.delivered ? 'SEPARE ENTREGADO' : 'COMPROBANTE DE SEPARADO') : 'FACTURA DE VENTA', pay: 'RECIBO DE ABONO', state: 'ESTADO DE CUENTA', po: po && po.kind === 'inicial' ? 'INVENTARIO INICIAL' : 'ORDEN DE COMPRA' }[kind];
   setF(22, 800); const pw = g.measureText(pill).width + 44; box(P, 206, pw, 48, 24, 'rgba(255,255,255,.2)'); T(pill, P + 22, 238, 22, 800, '#fff');
   const top = 300; box(P, top, CW, H0, 44, '#fff');
   let y = top + 84;
@@ -1433,6 +1501,17 @@ async function buildReceipt(kind, id) {
       y += 6; box(IN - 22, y, R - IN + 44, 120, 26, bsoft); T('TOTAL', IN + 6, y + 74, 32, 800, C.brand); T(money(s.total), R - 6, y + 80, 56, 800, C.brand, 'right'); y += 160;
       if (s.type === 'contado') {
         box(IN - 22, y, R - IN + 44, 96, 26, '#e6f7ef'); T('✓ Pagado de contado', IN + 6, y + 60, 30, 800, C.ok); T(s.method, R - 6, y + 60, 28, 700, C.ok, 'right'); y += 140;
+      } else if (s.type === 'separe') {
+        const I = sepInfo(s), o = { kc: '#075985', vc: '#075985' };
+        box(IN - 22, y, R - IN + 44, 62 + 3 * 54 + 24, 26, '#e0f2fe');
+        T('🏷️ Plan separe', IN + 6, y + 60, 31, 800, '#075985');
+        kv('Abono para separar', money(s.paid) + ' · ' + s.method, y + 118, o);
+        kv('Total abonado', money(I.paidTot), y + 172, { ...o, vw: 800 });
+        kv('Fecha límite para pagar', fdate(s.deadline), y + 226, { ...o, vw: 800 });
+        y += 62 + 3 * 54 + 24 + 50;
+        if (s.delivered) { box(IN - 22, y, R - IN + 44, 116, 26, '#e6f7ef'); T('✓ Prenda entregada', IN + 6, y + 70, 31, 800, C.ok); T(fdate(s.delivered), R - 6, y + 70, 28, 800, C.ok, 'right'); y += 160; }
+        else { y = saldoBox(y, I.pend); progress(y - 20, I.pct); y += 40;
+          wrap(I.pend > 0 ? '🔒 La prenda se entrega cuando completes el pago total.' : '🎉 ¡Separe pagado! Ya puedes recoger tu prenda.', R - IN, 27, 700).forEach(l => { T(l, IN, y, 27, 700, I.pend > 0 ? '#075985' : C.ok); y += 38; }); y += 30; }
       } else {
         const multi = s.plan && s.plan.length > 1, bh = 62 + 3 * 54 + 24;
         box(IN - 22, y, R - IN + 44, bh, 26, '#fff4e0');
@@ -1451,7 +1530,32 @@ async function buildReceipt(kind, id) {
     wrap(S.thanks || '¡Gracias por tu compra!', R - IN, 30, 700).forEach(l => { T(l, W / 2, y, 30, 700, C.brand, 'center'); y += 42; });
   }
 
-  if (kind === 'pay') {
+  if (kind === 'pay' && db.payments.find(x => x.id === id).sid) {
+    const p = db.payments.find(x => x.id === id), c = client(p.clientId), s = db.sales.find(x => x.id === p.sid);
+    circ(W / 2, y + 60, 74, '#e6f7ef'); circ(W / 2, y + 60, 54, '#10b981');
+    g.strokeStyle = '#fff'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(W / 2 - 22, y + 62); g.lineTo(W / 2 - 5, y + 79); g.lineTo(W / 2 + 25, y + 44); g.stroke();
+    y += 200;
+    T(`¡Gracias, ${firstName(c?.name)}!`, W / 2, y, 50, 800, C.ink, 'center'); y += 50;
+    T('Recibimos tu abono al separe ' + s.num, W / 2, y, 29, 500, C.mut, 'center'); y += 108;
+    T(money(p.amount), W / 2, y, 96, 800, C.ok, 'center'); y += 58;
+    T(`${fdate(p.date)}  ·  ${ftime(p.date)}  ·  ${p.method}`, W / 2, y, 25, 600, C.mut, 'center'); y += 40;
+    T('Recibo N° ' + p.num + (p.void ? '  ·  ANULADO' : ''), W / 2, y, 24, 800, p.void ? C.bad : C.faint, 'center'); y += 46;
+    line(y); y += 64;
+    label('PRENDAS SEPARADAS', y); y += 50;
+    s.items.forEach(i => { T(fit(`${i.qty} × ${i.name}`, R - IN - 220, 28, 700), IN, y, 28, 700); T(money(i.qty * i.price), R, y, 28, 700, C.ink, 'right'); y += 46; });
+    y += 10; line(y, true); y += 50;
+    kv('Valor total', money(s.total), y); y += 54;
+    kv('Faltaba', money(p.prevDebt), y); y += 54;
+    kv('Tu abono', '− ' + money(p.amount), y, { vc: C.ok, vw: 800 }); y += 40;
+    line(y, true); y += 30;
+    y = saldoBox(y, p.newDebt);
+    T(p.newDebt > 0 ? `Llevas el ${p.pct}% pagado` : '¡Pagaste el 100%!', IN, y, 25, 700, C.mut); y += 28; progress(y, p.pct); y += 76;
+    wrap(p.newDebt > 0 ? `🔒 Tu prenda está apartada. Se entrega al completar el pago (fecha límite: ${fdate(s.deadline)}).` : '🎉 Ya puedes pasar a recoger tu prenda.', R - IN, 27, 700).forEach(l => { T(l, IN, y, 27, 700, p.newDebt > 0 ? '#075985' : C.ok); y += 38; });
+    y += 20; line(y - 10); y += 62;
+    T('Gracias por tu confianza 💗', W / 2, y, 30, 700, C.brand, 'center'); y += 42;
+  }
+
+  if (kind === 'pay' && !db.payments.find(x => x.id === id).sid) {
     const p = db.payments.find(x => x.id === id), c = client(p.clientId);
     circ(W / 2, y + 60, 74, '#e6f7ef'); circ(W / 2, y + 60, 54, '#10b981');
     g.strokeStyle = '#fff'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(W / 2 - 22, y + 62); g.lineTo(W / 2 - 5, y + 79); g.lineTo(W / 2 + 25, y + 44); g.stroke();
@@ -1528,13 +1632,16 @@ async function openReceipt(kind, id) {
   const c = kind === 'po' ? null : client(kind === 'state' ? id : doc?.clientId);
   const fname = (kind === 'state' ? 'Estado-cuenta-' + firstName(c?.name) : doc.num) + '.png';
   state.rc = { blob, fname, phone: c?.phone || '', text: kind === 'sale' ? saleText(doc) : kind === 'pay' ? payText(doc) : kind === 'po' ? poText(doc) : stateText(c) };
-  const title = kind === 'sale' && doc.opening ? 'Saldo anterior' : titles[kind];
+  const title = kind === 'sale' && doc.opening ? 'Saldo anterior' : kind === 'sale' && doc.type === 'separe' ? 'Separe' : titles[kind];
   el.innerHTML = sheetHead(`${title} ${doc ? doc.num : ''}`, c ? 'Para ' + esc(c.name) : kind === 'po' ? (doc.supplier ? esc(doc.supplier) : 'Inventario') : 'Así lo verá tu cliente') + `
     <img class="rimg" src="${URL.createObjectURL(blob)}" alt="${title}">
     <div class="btns">
       <button class="btn wa" data-act="shareImg">${icon('wa')} Enviar imagen por WhatsApp</button>
       <div class="btns two"><button class="btn sec" data-act="waText">${icon('doc')} Enviar como texto</button><button class="btn ghost" data-act="dlImg">${icon('download')} Descargar</button></div>
-      ${kind === 'sale' && !doc.void ? `<button class="btn danger" data-act="voidSale" data-id="${id}">${icon('ban')} Anular ${doc.opening ? 'deuda' : 'factura (devuelve inventario)'}</button>` : ''}
+      ${kind === 'sale' && doc.type === 'separe' && !doc.void && !doc.delivered ? (() => { const I = sepInfo(doc); return `${I.pend > 0 ? `<button class="btn okb" data-act="sepPay" data-id="${id}">${icon('coin')} Registrar abono · falta ${money(I.pend)}</button>` : ''}
+        <button class="btn ${I.pend > 0 ? 'ghost' : ''}" data-act="sepDeliver" data-id="${id}">${I.pend > 0 ? '🔒 Entregar (falta pagar)' : '🛍️ Entregar prenda'}</button>
+        <button class="btn danger" data-act="sepCancel" data-id="${id}">${icon('ban')} Cancelar separe</button>`; })() : ''}
+      ${kind === 'sale' && !doc.void && doc.type !== 'separe' ? `<button class="btn danger" data-act="voidSale" data-id="${id}">${icon('ban')} Anular ${doc.opening ? 'deuda' : 'factura (devuelve inventario)'}</button>` : ''}
       ${kind === 'pay' && !doc.void ? `<button class="btn danger" data-act="voidPay" data-id="${id}">${icon('ban')} Anular abono</button>` : ''}
     </div>
     ${!c?.phone && (kind === 'sale' || kind === 'pay') ? '<div class="hint" style="margin-top:12px">💡 Este cliente no tiene celular guardado: WhatsApp te pedirá elegir el contacto.</div>' : ''}`;
@@ -1604,7 +1711,7 @@ const A = {
   cart: () => openCheckout(),
   cinc: d => { const it = state.cart.find(i => i.key === d.k), l = cartLine(it); if (it.qty + 1 > l.stock) return toast(`Solo hay ${l.stock} en inventario`, 'alert'); it.qty++; refreshCheckout(); },
   cdec: d => { const it = state.cart.find(i => i.key === d.k); it.qty--; if (it.qty <= 0) state.cart = state.cart.filter(i => i !== it); refreshCheckout(); },
-  cotype: d => { state.co.type = d.v; if (d.v === 'contado') state.co.initial = 0; refreshCheckout(); },
+  cotype: d => { if (state.co.type !== d.v) state.co.initial = 0; state.co.type = d.v; refreshCheckout(); },
   coClient: () => pickClient(state.co.type === 'contado', id => { state.co.cid = id; refreshCheckout(); }),
   opClient: () => pickClient(false, id => { state.op.cid = id; refreshOpening(); }),
   peN: d => { const o = state[d.ns]; o.cuotas = Math.min(36, Math.max(1, o.cuotas + +d.d)); refreshNs(d.ns); },
@@ -1640,7 +1747,21 @@ const A = {
     if (!await ask({ title: `¿Eliminar a ${c.name}?`, msg: 'Su historial de facturas se conserva.', ok: 'Eliminar', danger: true, emoji: '🗑️' })) return;
     db.clients = db.clients.filter(x => x.id !== d.id); save(); closeAll(); render(); toast('Cliente eliminado', 'trash');
   },
-  pay: d => { if (d.id) { if (sheets.length && !sheetOf('cl')) closeAll(); paymentSheet(d.id); } else payPicker(); },
+  pay: d => { if (d.id) { if (sheets.length && !sheetOf('cl')) closeAll(); payChooser(d.id); } else payPicker(); },
+  payFiado: d => { closeSheet(); paymentSheet(d.id); },
+  sepPay: d => { closeAll(); sepPaySheet(d.id); },
+  sepDeliver: async d => {
+    const s = db.sales.find(x => x.id === d.id), I = sepInfo(s);
+    if (I.pend > 0) return ask({ title: 'Todavía no se puede entregar', msg: `Falta pagar ${money(I.pend)}. La prenda se entrega solo cuando el separe esté pagado completo.`, ok: 'Registrar abono', emoji: '🔒' }).then(ok => ok && (closeAll(), sepPaySheet(s.id)));
+    if (!await ask({ title: '¿Entregar la prenda?', msg: `${client(s.clientId)?.name || 'El cliente'} pagó el total (${money(s.total)}). Se registrará como venta de hoy.`, ok: 'Sí, entregar', emoji: '🛍️' })) return;
+    s.delivered = new Date().toISOString(); save(); closeAll(); render(); confetti(); await showDone('¡Prenda entregada!'); openReceipt('sale', s.id);
+  },
+  sepCancel: async d => {
+    const s = db.sales.find(x => x.id === d.id), I = sepInfo(s);
+    if (!await ask({ title: `¿Cancelar el separe ${s.num}?`, msg: 'Las prendas vuelven al inventario disponible.', ok: 'Cancelar separe', cancel: 'Volver', danger: true, emoji: '⛔' })) return;
+    if (I.paidTot > 0 && await ask({ title: `¿Y lo abonado (${money(I.paidTot)})?`, msg: 'Si le devolviste el dinero, deja de contar como recibido. Si la tienda se lo queda, sigue contando.', ok: 'Se lo devolví', cancel: 'La tienda se lo queda', emoji: '💵' })) { s.refunded = true; I.pays.forEach(p => p.void = true); }
+    s.void = true; s.items.forEach(i => { const p = i.pid && prod(i.pid); if (p) p.stock += i.qty; }); save(); closeAll(); render(); toast('Separe cancelado', 'ban');
+  },
   payfill: d => { const f = $('#payForm'); f.amount.value = fmtIn(+d.v); updPay(); },
   remind: d => { const c = client(d.id); waOpen(c.phone, remindText(c)); },
   stmt: d => openReceipt('state', d.id),
@@ -1657,6 +1778,7 @@ const A = {
   dlImg: () => { downloadBlob(state.rc.blob, state.rc.fname); toast('Imagen guardada', 'download'); },
   voidSale: async d => {
     const s = db.sales.find(x => x.id === d.id);
+    if (s.type === 'separe') return A.sepCancel(d);
     if (!await ask({ title: `¿Anular ${s.num}?`, msg: s.opening ? 'La deuda se quitará de la cartera.' : 'Las prendas regresan al inventario y la venta deja de contar.', ok: 'Anular', danger: true, emoji: '⛔' })) return;
     s.void = true; s.items.forEach(i => { const p = i.pid && prod(i.pid); if (p) p.stock += i.qty; }); save(); closeAll(); render(); toast('Anulado correctamente', 'ban');
   },
@@ -1704,6 +1826,15 @@ const FORMS = {
     if (o.onSaved) { closeSheet(); o.onSaved(c.id); toast('Cliente creado'); return; }
     closeAll(); render(); clientSheet(c.id); toast('Cliente guardado');
   },
+  sepPay: async f => {
+    const amt = num(f.amount), s = db.sales.find(x => x.id === f.sid), I = sepInfo(s);
+    if (!amt) return toast('Escribe el valor del abono', 'alert');
+    if (amt > I.pend) return toast(`El abono supera lo que falta (${money(I.pend)})`, 'alert');
+    const p = createSepPayment({ sid: s.id, amount: amt, method: f.method, note: f.note.trim() });
+    save(); closeAll(); render();
+    if (!p.newDebt) confetti();
+    await showDone(p.newDebt ? 'Abono registrado' : '¡Separe pagado! Ya puede llevarse la prenda'); openReceipt('pay', p.id);
+  },
   payment: async f => {
     const amt = num(f.amount), L = ledger(f.cid);
     if (!amt) return toast('Escribe el valor del abono', 'alert');
@@ -1733,10 +1864,13 @@ const FORMS = {
     if (co.type === 'credito' && !co.cid) return toast('Para fiar debes elegir el cliente', 'alert');
     if (co.type === 'credito' && !co.first) return toast('Elige la fecha de pago', 'alert');
     if (co.discount > cartSub()) return toast('El descuento es mayor que el total', 'alert');
+    if (co.type === 'separe' && !co.cid) return toast('Para separar debes elegir el cliente', 'alert');
+    if (co.type === 'separe' && !co.initial) return toast('Escribe cuánto abona para separar', 'alert');
+    if (co.type === 'separe' && co.initial > cartSub() - co.discount) return toast('El abono es mayor que el total', 'alert');
     const items = state.cart.map(i => { const l = cartLine(i); return { pid: i.pid || null, name: l.name, desc: i.free ? '' : l.desc, qty: i.qty, price: l.price, cost: l.cost, cat: l.cat }; });
-    const s = createSale({ items, clientId: co.cid || null, type: co.type, discount: co.discount, paid: co.initial, method: co.method, cuotas: co.cuotas, freq: co.freq, first: co.first });
+    const s = createSale({ items, clientId: co.cid || null, type: co.type, discount: co.discount, paid: co.initial, method: co.method, cuotas: co.cuotas, freq: co.freq, first: co.type === 'separe' ? co.deadline : co.first });
     state.cart = []; state.co = null; save(); closeAll(); render();
-    await showDone(`¡Venta ${s.num} registrada!`); openReceipt('sale', s.id);
+    await showDone(s.type === 'separe' ? `¡Prenda separada! ${s.num}` : `¡Venta ${s.num} registrada!`); openReceipt('sale', s.id);
   }
 };
 
@@ -1876,7 +2010,7 @@ const FBV = '12.6.0', SYNC_KEY = 'mitienda_sync_v1', CHUNK = 250;
 const cloud = { st: 'off', uid: '', email: '', rev: 0, dirty: false, gen: 0, hashes: {}, at: 0, user: null, fb: null, busy: false, again: false, unsub: null, linking: false };
 try { Object.assign(cloud, JSON.parse(localStorage.getItem(SYNC_KEY)) || {}); } catch (e) {}
 cloud.st = cloud.uid ? (navigator.onLine ? 'sync' : 'offline') : 'off';
-function saveSync() { const { uid, email, rev, dirty, hashes, at, demo } = cloud; localStorage.setItem(SYNC_KEY, JSON.stringify({ uid, email, rev, dirty, hashes, at, demo })); }
+function saveSync() { const { uid, email, rev, dirty, hashes, at, demo, admin } = cloud; localStorage.setItem(SYNC_KEY, JSON.stringify({ uid, email, rev, dirty, hashes, at, demo, admin })); }
 const strHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + str.length.toString(36); };
 function splitDB(d) {
   const parts = {}, misc = {};
@@ -1938,7 +2072,7 @@ function applyRemote(nd) {
   if (!sheets.length) { state.lastKey = ''; render(); }
 }
 async function syncNow() {
-  if (!cloud.user || !cloud.fb) return;
+  if (!cloud.user || !cloud.fb || cloud.view) return;
   if (cloud.busy) { cloud.again = true; return; }
   if (!navigator.onLine) return setCloud('offline');
   cloud.busy = true; setCloud('sync');
@@ -1998,6 +2132,7 @@ async function onSignedIn(u) {
     }
     await syncNow();
     if (prev !== u.uid && cloud.st === 'ok') { render(); toast('¡Listo! Tu información está en la nube ☁️', 'cloud'); }
+    checkAdmin();
     if (cloud.unsub) cloud.unsub();
     cloud.unsub = cloud.fb.F.onSnapshot(metaRef(), s => { if (s.exists() && (s.data().rev || 0) > cloud.rev && !s.metadata.hasPendingWrites) syncNow(); }, () => {});
   } catch (e) { console.warn('nube', e); setCloud('error'); }
@@ -2077,10 +2212,42 @@ Object.assign(A, {
     if (cloud.dirty) { await syncNow(); if (cloud.dirty) return toast('Hay cambios sin subir. Conéctate a internet e inténtalo de nuevo', 'alert'); }
     try { await cloud.fb?.Au.signOut(cloud.fb.auth); } catch (e) {}
     if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
-    Object.assign(cloud, { uid: '', email: '', rev: 0, dirty: false, hashes: {}, at: 0, user: null, st: 'off' }); saveSync();
+    if (cloud.view) { db = cloud.view.own; cloud.view = null; }
+    Object.assign(cloud, { uid: '', email: '', rev: 0, dirty: false, hashes: {}, at: 0, user: null, st: 'off', admin: false }); saveSync();
     const th = db.settings.theme; db = defaultDB(); db.settings.theme = th; persistLocal();
     state.cart = []; state.co = null; state.po = null; state.tab = 'home'; state.sub = ''; closeAll(); state.lastKey = ''; render(); toast('Sesión cerrada', 'check');
   }
+});
+/* Administrador: solo lectura de las tiendas (lo autorizan las reglas de Firestore) */
+async function checkAdmin() {
+  try { const { F, fs } = cloud.fb; await F.getDocsFromServer(F.query(F.collection(fs, 'tiendas'), F.limit(1))); if (!cloud.admin) { cloud.admin = true; render(); } }
+  catch (e) { cloud.admin = false; }
+}
+async function adminPanel() {
+  const el = openSheet(sheetHead('Panel de administrador', 'Tiendas guardadas en la nube') + '<div class="skel"></div>');
+  try {
+    const { F, fs } = cloud.fb, q = await F.getDocsFromServer(F.collection(fs, 'tiendas')), rows = [];
+    q.forEach(d => { const m = d.data(), at = m.at && m.at.toDate ? m.at.toDate() : null; rows.push({ uid: d.id, shop: m.shop || 'Sin nombre', at, rev: m.rev || 0 }); });
+    rows.sort((a, b) => (b.at || 0) - (a.at || 0));
+    el.innerHTML = sheetHead('Panel de administrador', plural(rows.length, 'tienda', 'tiendas') + ' en la nube') + `<div class="list">${rows.map(r => {
+      const h = r.at ? Math.round((Date.now() - r.at) / 3600000) : null;
+      return `<div class="row tap" data-act="adminView" data-id="${r.uid}" data-v="${esc(r.shop)}">${avatar(r.shop)}<div class="grow"><b>${esc(r.shop)}${r.uid === cloud.uid ? ' <span class="tag mut">Tuya</span>' : ''}</b><small>${r.at ? `Última actualización: ${h < 1 ? 'hace menos de 1 h' : h < 48 ? `hace ${h} h` : fdate(r.at.toISOString())}` : 'Sin datos'} · ${plural(r.rev, 'cambio', 'cambios')}</small></div>${icon('chev')}</div>`; }).join('') || '<div class="empty">Todavía no hay tiendas</div>'}</div>
+      <div class="hint">🔍 Al abrir una tienda la ves tal cual la tiene la clienta, en <b>solo lectura</b>: puedes revisar ventas, cartera, inventario e informes sin cambiar nada.</div>`;
+  } catch (e) { console.warn(e); el.innerHTML = sheetHead('Panel de administrador', '') + `<div class="empty">No tienes permiso de administrador o no hay internet.</div>`; }
+}
+Object.assign(A, {
+  adminPanel: () => { if (!cloud.fb || !cloud.user) return toast('Entra con tu cuenta primero', 'alert'); adminPanel(); },
+  adminView: async d => {
+    try {
+      toast('Cargando tienda…', 'cloud');
+      const { F, fs } = cloud.fb, q = await F.getDocsFromServer(F.collection(fs, 'tiendas', d.id, 'partes')), parts = {};
+      q.forEach(x => parts[x.id] = x.data().d);
+      const vdb = joinDB(parts);
+      cloud.view = { uid: d.id, shop: d.v, own: db, snap: JSON.stringify(vdb) }; db = vdb;
+      closeAll(); state.cart = []; state.co = null; state.tab = 'home'; state.sub = ''; state.lastKey = ''; applyTheme(); render(); scrollTo({ top: 0 });
+    } catch (e) { console.warn(e); toast('No se pudo abrir la tienda', 'alert'); }
+  },
+  adminExit: () => { if (!cloud.view) return; db = cloud.view.own; cloud.view = null; closeAll(); state.tab = 'home'; state.sub = ''; state.lastKey = ''; applyTheme(); render(); scrollTo({ top: 0 }); toast('Saliste del modo revisión'); }
 });
 FORMS.login = async o => { try { const { Au, auth } = await fbLoad(); await Au.signInWithEmailAndPassword(auth, o.email.trim(), o.pass); } catch (e) { authErr(e); } };
 addEventListener('online', () => { if (cloud.user) syncNow(); else if (cloud.uid && !cloud.fb) fbLoad().catch(() => {}); });
