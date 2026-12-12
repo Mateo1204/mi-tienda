@@ -419,7 +419,9 @@ body.isdemo .top{top:0}
 .sug .srow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;padding:9px 12px;text-align:left}
 .sug .srow b{display:block;font-size:16px}.sug .srow small{display:block;color:var(--muted);font-size:14px}
 .sug .warnx{padding:11px 12px;font-size:14px;color:#92400e;background:#fffbeb}
-.sug .newc{padding:12px;background:var(--soft2)}
+.sug .newc{padding:12px;background:var(--soft2);border-bottom:1px solid var(--line)}
+.cqrow{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}.cqrow .search{flex:1;min-width:0}
+.cqnew{flex:none;display:flex;align-items:center;gap:4px;border:0;border-radius:14px;padding:0 12px;background:linear-gradient(140deg,var(--c1),var(--c2));color:#fff;font-weight:800;font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -953,15 +955,19 @@ function coClientHTML() {
   const co = state.co, c = co.cid && client(co.cid), need = co.type !== 'contado';
   const head = `<div class="cosec"><span>👤 Cliente ${need ? '<span class="bad sm">(obligatorio)</span>' : '<span class="muted sm">(opcional)</span>'}</span></div>`;
   if (c) { const L = ledger(c.id); return head + `<div class="pickfield">${avatar(c.name, 42)}<div class="grow"><b>${esc(c.name)}</b><small>${L.debt > 0 ? 'Debe ' + money(L.debt) : esc(c.phone || 'Sin deudas')}</small></div><button type="button" class="btn sm ghost" data-act="coClearC">Cambiar</button></div>`; }
-  return head + `<div class="search" style="margin-bottom:8px">${icon('search')}<input id="coCq" data-cq autocomplete="off" placeholder="Buscar o escribir el nombre del cliente" value="${esc(co.cq || '')}"></div><div id="coSug">${coSugHTML()}</div>`;
+  return head + `<div class="cqrow"><div class="search" style="margin:0">${icon('search')}<input id="coCq" data-cq autocomplete="off" placeholder="Nombre del cliente…" value="${esc(co.cq || '')}"></div><button type="button" class="cqnew" data-act="coShowNew">${icon('plus', 18)} Crear cliente</button></div><div id="coSug">${coSugHTML()}</div>`;
 }
 function coSugHTML() {
   const co = state.co, q = (co.cq || '').trim();
-  if (!q) return co.type === 'contado' ? '<p class="cap">Si lo dejas vacío, queda como <b>cliente de mostrador</b>.</p>' : '<p class="cap">Escribe el nombre para buscarlo o crearlo aquí mismo.</p>';
+  const form = nm => `<div class="newc"><b>➕ Crear cliente nuevo</b>
+    <div class="field" style="margin:8px 0"><input id="coCname" placeholder="Nombre completo" autocomplete="off" value="${esc(nm)}"></div>
+    <div class="field" style="margin:0 0 10px"><input id="coCphone" inputmode="tel" placeholder="Celular / WhatsApp (opcional)" value="${esc(co.cphone || '')}"></div>
+    <button type="button" class="btn sm" style="width:100%" data-act="coNewC">${icon('check')} Crear y usar este cliente</button></div>`;
+  if (!q) return co.cnew ? `<div class="sug">${form('')}</div>` : `<p class="cap">${co.type === 'contado' ? 'Si lo dejas vacío, queda como <b>cliente de mostrador</b>. ' : ''}Escribe el nombre para buscarlo; si no existe, puedes crearlo aquí mismo.</p>`;
   const w = norm(q).split(/\s+/), m = db.clients.filter(c => w.every(x => norm(c.name + ' ' + (c.phone || '')).includes(x))).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 5), ex = dupClient(q);
-  return `<div class="sug">${m.map(c => `<button type="button" class="srow" data-act="coPickC" data-id="${c.id}">${avatar(c.name, 36)}<div class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone || 'Sin celular')}</small></div>${icon('chev')}</button>`).join('')}
-    ${ex ? `<div class="warnx">⚠️ Ya existe un cliente llamado “${esc(ex.name)}”. No se puede crear otro igual: tócalo arriba para elegirlo.</div>`
-    : `<div class="newc"><b>➕ Crear cliente nuevo: “${esc(q)}”</b><div class="field" style="margin:8px 0"><input id="coCphone" inputmode="tel" placeholder="Celular / WhatsApp (opcional)" value="${esc(co.cphone || '')}"></div><button type="button" class="btn sm" data-act="coNewC">${icon('check')} Crear y usar este cliente</button></div>`}</div>`;
+  const rows = m.map(c => `<button type="button" class="srow" data-act="coPickC" data-id="${c.id}">${avatar(c.name, 36)}<div class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone || 'Sin celular')}</small></div>${icon('chev')}</button>`).join('');
+  if (ex) return `<div class="sug">${rows}<div class="warnx">⚠️ Ya existe un cliente llamado “${esc(ex.name)}”. Tócalo arriba para elegirlo.</div></div>`;
+  return `<div class="sug">${m.length ? '' : `<div class="warnx" style="background:#f7f5fa;color:var(--muted)">No se encontró “${esc(q)}”. Créalo aquí abajo 👇</div>`}${form(q)}${m.length ? `<div class="warnx" style="background:#f7f5fa;color:var(--muted)">¿Era alguno de estos?</div>${rows}` : ''}</div>`;
 }
 function coItemsHTML() {
   if (!state.cart.length) return '<div class="empty" style="padding:14px 0">Todavía no hay artículos. Agrégalos con los botones de abajo 👇</div>';
@@ -1400,7 +1406,7 @@ SUB.ajustes = () => {
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
     <div class="btns">${cloud.demo ? '<button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button>' : ''}<button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:13px">Modi Prim · versión 2.6.2</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Modi Prim · versión 2.6.3</p>`;
 };
 
 /* ----- Onboarding ----- */
@@ -1778,11 +1784,12 @@ const A = {
   coAddFree: () => coAddFree(),
   coPickC: d => { state.co.cid = d.id; state.co.cq = ''; state.co.cphone = ''; refreshCheckout(); },
   coClearC: () => { state.co.cid = ''; refreshCheckout(); setTimeout(() => { const i = $('#coCq'); if (i) i.focus(); }, 50); },
-  coNewC: () => { const co = state.co, name = (co.cq || '').trim().replace(/\s+/g, ' ');
+  coShowNew: () => { state.co.cnew = true; const g = $('#coSug'); if (g) g.innerHTML = coSugHTML(); setTimeout(() => { const i = $('#coCname'); if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 50); },
+  coNewC: () => { const co = state.co, name = (($('#coCname') || {}).value || co.cq || '').trim().replace(/\s+/g, ' ');
     if (name.length < 2) return toast('Escribe el nombre del cliente', 'alert');
     const ex = dupClient(name); if (ex) return toast(`Ya existe un cliente llamado “${ex.name}”`, 'alert');
     const c = { id: uid(), name, phone: (co.cphone || '').trim(), notes: '', created: new Date().toISOString() }; db.clients.push(c); save();
-    co.cid = c.id; co.cq = ''; co.cphone = ''; refreshCheckout(); toast('Cliente creado', 'check'); },
+    co.cid = c.id; co.cq = ''; co.cphone = ''; co.cnew = false; refreshCheckout(); toast('Cliente creado', 'check'); },
   cotype: d => { if (state.co.type !== d.v) state.co.initial = 0; state.co.type = d.v; refreshCheckout(); },
   coClient: () => pickClient(state.co.type === 'contado', id => { state.co.cid = id; refreshCheckout(); }),
   opClient: () => pickClient(false, id => { state.op.cid = id; refreshOpening(); }),
@@ -1969,6 +1976,7 @@ document.addEventListener('input', e => {
   }
   if (t.hasAttribute('data-cq') && state.co) { state.co.cq = t.value; const g = $('#coSug'); if (g) g.innerHTML = coSugHTML(); }
   if (t.id === 'coCphone' && state.co) state.co.cphone = t.value;
+  if (t.id === 'coCname' && state.co) { const ex = dupClient(t.value); t.style.borderColor = ex ? 'var(--bad)' : ''; }
   if (t.dataset.ci) { const it = state.cart.find(i => i.key === t.dataset.ci); if (it) {
     if (t.name === 'name') it.free.name = t.value; else if (it.free) it.free[t.name] = num(t.value); else it[t.name] = num(t.value);
     const l = cartLine(it), a = document.getElementById('lt-' + it.key), g = document.getElementById('lg-' + it.key);
