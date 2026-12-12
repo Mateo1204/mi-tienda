@@ -1400,7 +1400,7 @@ SUB.ajustes = () => {
     <div class="btns two"><button class="btn sec" data-act="exportJson">${icon('download')} Guardar copia</button><button class="btn ghost" data-act="importJson">${icon('upload')} Restaurar</button></div></div>
   <div class="card"><div class="ct">🧪 Otras opciones</div>
     <div class="btns">${cloud.demo ? '<button class="btn ghost" data-act="demo">✨ Cargar datos de ejemplo</button>' : ''}<button class="btn danger" data-act="reset">${icon('trash')} Borrar toda la información</button></div></div>
-  <p class="muted" style="text-align:center;font-size:13px">Modi Prim · versión 2.6</p>`;
+  <p class="muted" style="text-align:center;font-size:13px">Modi Prim · versión 2.6.1</p>`;
 };
 
 /* ----- Onboarding ----- */
@@ -1760,7 +1760,7 @@ function confetti() {
 
 /* ---------- Acciones ---------- */
 const A = {
-  nav: d => { closeAll(); state.tab = d.v; state.sub = ''; render(); scrollTo({ top: 0 }); },
+  nav: d => { if (d.v === 'sell') { closeAll(); openCheckout(); return; } closeAll(); state.tab = d.v; state.sub = ''; render(); scrollTo({ top: 0 }); },
   sub: d => { closeAll(); state.tab = 'more'; state.sub = d.v; render(); scrollTo({ top: 0 }); },
   setk: d => { state[d.k] = d.v; render(); },
   setInv: d => { state.tab = 'inv'; state.invTab = d.v; render(); scrollTo({ top: 0 }); },
@@ -1788,7 +1788,7 @@ const A = {
   opClient: () => pickClient(false, id => { state.op.cid = id; refreshOpening(); }),
   peN: d => { const o = state[d.ns]; o.cuotas = Math.min(36, Math.max(1, o.cuotas + +d.d)); refreshNs(d.ns); },
   peF: d => { const o = state[d.ns]; if (d.v === 'custom') o.custom = true; else { o.custom = false; o.freq = +d.v; } if (!o.firstEdited) o.first = addDays(today(), o.freq); refreshNs(d.ns); },
-  sellTo: d => { closeAll(); state.tab = 'sell'; state.co = { ...newCo(), cid: d.id, type: 'credito' }; render(); openCheckout(); },
+  sellTo: d => { closeAll(); state.co = { ...newCo(), cid: d.id, type: 'credito' }; openCheckout(); },
   opening: d => { closeAll(); openingSheet(d.id); },
   origin: (d, el) => { const f = $('#pform'); f.origin.value = d.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
     $('#originHint').innerHTML = d.v === 'tenia' ? 'La ropa que ya estaba en la tienda entra al inventario, pero <b>no cuenta como compra</b> del mes.' : 'Se registra como <b>compra de mercancía</b> y queda su orden de compra.'; },
